@@ -14,6 +14,11 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Prévia dos estudantes identificados.
 - Manifesto PWA e service worker.
 
+### AXIS Bridge 0.4
+- O ícone da extensão abre o AXIS em uma aba própria, em tela completa.
+- A conexão com a turma é feita em segundo plano pela extensão; não injeta botão, painel ou interface dentro do SIAP.
+- A aba do aplicativo recebe a identificação da aba SIAP que estava ativa no momento da abertura.
+
 ### AXIS Bridge 0.3
 - Extensão WebExtension com Manifest V3.
 - Um único popup: turma detectada, colagem/importação e preparação.
@@ -37,7 +42,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 ## Fluxo do professor
 
 1. Abra a turma e a disciplina no SIAP.
-2. Abra o AXIS pelo ícone da extensão.
+2. Clique no ícone da extensão: o AXIS abre em uma aba própria, em tela completa. Não há botão dentro do SIAP.
 3. Cole os resultados ou importe o arquivo EvalBee.
 4. O AXIS associa os estudantes e prepara os campos elegíveis.
 5. Confira os totais, porcentagens e pendências e salve manualmente no SIAP.
