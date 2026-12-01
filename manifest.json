@@ -1,17 +1,17 @@
 {
   "manifest_version": 3,
   "name": "AXIS — Integração SIAP",
-  "version": "0.3.0",
-  "description": "Lê a turma e a disciplina do SIAP e prepara resultados do EvalBee com conferência de frequência.",
+  "version": "0.4.0",
+  "description": "Aplicativo independente para preparar o lançamento da Prova de Bloco no SIAP.",
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "tabs"
   ],
   "host_permissions": [
     "https://siap.educacao.go.gov.br/*"
   ],
   "action": {
-    "default_popup": "bridge/popup.html",
-    "default_title": "AXIS — Lançar notas"
+    "default_title": "Abrir AXIS"
   },
   "content_scripts": [
     {
@@ -35,5 +35,8 @@
       }
     },
     "gecko_android": {}
+  },
+  "background": {
+    "service_worker": "bridge/background.js"
   }
 }
