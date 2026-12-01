@@ -175,6 +175,20 @@
       }
     }
 
+    if (linhaCab < 0) {
+      const cabecalhoComNome = matriz.slice(0, 20).find(linha =>
+        linha.some(colunaNome)
+      );
+      if (cabecalhoComNome && cabecalhoComNome.some(valor =>
+        /^(nota|pontuacao|score|classificacao)$/i.test(chaveCabecalho(valor))
+      )) {
+        return {
+          registros: [],
+          erro: "A tabela apresenta Nota/Pontuação, não quantidade de acertos. O AXIS não utilizará esse valor."
+        };
+      }
+    }
+
     const registros = [];
 
     if (linhaCab >= 0) {
