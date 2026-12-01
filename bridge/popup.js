@@ -3,15 +3,15 @@
 
   const $ = id => document.getElementById(id);
   const api = globalThis.browser || globalThis.chrome;
-  const usePromises = /Firefox|Safari/i.test(navigator.userAgent) ||
-    (!globalThis.chrome && !!globalThis.browser);
+  const usePromises = !!globalThis.browser && !globalThis.chrome;
 
   let activeTabId = null;
   let roster = null;
   let parsed = null;
   let association = null;
+  let workbookOptions = null;
+  let selectedOption = null;
   let pasteTimer = null;
-  let lastResultSource = "";
 
   function setStatus(message, type) {
     const box = $("status");
@@ -77,35 +77,43 @@
       if (!response || !response.ok) {
         roster = null;
         setConnection(false, "Turma do SIAP não identificada", response?.erro || "Abra a tela de lançamento da turma.");
-        if ($("paste").value.trim()) analisarColagem();
         return;
       }
 
       roster = response;
+      const disciplina = response.disciplina?.nome
+        ? " · " + response.disciplina.nome
+        : (response.disciplina?.ambiguo ? " · disciplina ambígua" : "");
+
       setConnection(
         true,
-        "SIAP conectado · " + response.total + " estudantes",
-        response.titulo || "Turma aberta identificada automaticamente."
+        "SIAP conectado · " + response.total + " estudantes" + disciplina,
+        response.disciplina?.nome
+          ? "Disciplina reconhecida automaticamente."
+          : "Turma identificada. A disciplina será conferida ao importar a planilha."
       );
 
       if ($("paste").value.trim()) analisarColagem();
+      else if (workbookOptions) escolherDisciplinaAutomaticamente();
     } catch (error) {
       roster = null;
-      setConnection(false, "Abra a turma no SIAP", "Esta aba precisa estar na tela de lançamento. Recarregue-a depois de instalar o AXIS Bridge.");
-      if ($("paste").value.trim()) {
-        $("launch").disabled = true;
-        setStatus("Resultados recebidos. Para associar e preparar as notas, abra a turma no SIAP nesta mesma aba e reabra o AXIS.", "warn");
-      }
+      setConnection(false, "Abra a turma no SIAP", "A extensão precisa estar instalada e a página do SIAP deve ser recarregada.");
+      $("launch").disabled = true;
+      setStatus("Ainda não foi possível conectar à turma. Abra a página de lançamento do SIAP, atualize-a e abra novamente o AXIS.", "warn");
     }
   }
 
   function limparAnalise() {
     parsed = null;
     association = null;
+    selectedOption = null;
     $("summary").classList.remove("show");
     $("launch").disabled = true;
     $("launch").textContent = "PREPARAR LANÇAMENTO";
     $("pending").replaceChildren();
+    $("disciplineWrap").classList.remove("show");
+    $("disciplineSelect").replaceChildren();
+    $("disciplineNote").textContent = "";
   }
 
   function mostrarPendencias(items) {
@@ -131,91 +139,171 @@
   }
 
   function exibirAssociacao() {
-    if (!parsed || !parsed.records || !parsed.records.length) {
+    if (!parsed || !parsed.registros || !parsed.registros.length) {
       limparAnalise();
-      if (parsed?.error) setStatus(parsed.error, "error");
+      if (parsed?.erro) setStatus(parsed.erro, "error");
       return;
     }
 
     if (!roster || !roster.ok) {
-      limparAnalise();
-      setStatus(parsed.records.length + " estudantes lidos. Abra a turma no SIAP para associar automaticamente.", "warn");
+      $("launch").disabled = true;
+      setStatus(parsed.registros.length + " estudantes lidos. Abra a turma no SIAP para associar automaticamente.", "warn");
       return;
     }
 
-    association = AXISEngine.associar(parsed.records, roster.alunos);
+    association = AXISEngine.associar(parsed.registros, roster.alunos);
     const resumo = AXISEngine.resumirAssociacao(association);
 
     $("matched").textContent = resumo.associados;
     $("approx").textContent = resumo.aproximados;
     $("transferred").textContent = resumo.transferidosSIAP;
     $("unmatched").textContent =
-      resumo.naoEncontrados + resumo.repetidosEvalBee + resumo.invalidos;
+      resumo.naoEncontrados + resumo.repetidosOrigem +
+      resumo.repetidosSIAP + resumo.invalidos;
 
     $("summary").classList.add("show");
 
-    const pendencias = parsed.records
+    const pendencias = parsed.registros
       .filter(r =>
         !["Associado", "Associado por aproximação", "Transferido no SIAP"].includes(r.status) ||
         r.divergenciaTransferencia
       )
       .map(r => ({
         nome: r.nome,
-        motivo: r.divergenciaTransferencia ? "Transferência divergente entre EvalBee e SIAP" : r.status
+        motivo: r.divergenciaTransferencia
+          ? "Transferência divergente entre EvalBee e SIAP"
+          : r.status
       }));
 
     mostrarPendencias(pendencias);
-
     $("launch").disabled = resumo.associados === 0;
     $("launch").textContent = "PREPARAR " + resumo.associados + " NOTA(S) NO SIAP";
 
-    const precisaRevisao = pendencias.length;
+    const extras = [];
+    if (selectedOption?.detalhe) extras.push(selectedOption.detalhe);
+    if (workbookOptions?.avisos?.length) extras.push(...workbookOptions.avisos);
+    if (roster.disciplina?.ambiguo) {
+      extras.push("O SIAP apresentou mais de uma possível disciplina: " + roster.disciplina.opcoes.join(", ") + ".");
+    }
+    const extraText = extras.length ? " " + extras.join(" ") : "";
+
+    const hasPending = pendencias.length > 0;
     setStatus(
       resumo.associados + " de " + resumo.recebidos +
       " registros associados à turma." +
-      (precisaRevisao ? " " + precisaRevisao + " ponto(s) ficam sinalizados para conferência." : " Não há divergências de associação."),
-      precisaRevisao ? "warn" : "success"
+      (hasPending ? " " + pendencias.length + " ponto(s) sinalizados para conferência." : " Associação sem divergências.") +
+      extraText,
+      hasPending || extras.length ? "warn" : "success"
     );
   }
 
   function analisarColagem() {
     const text = $("paste").value;
     if (!text.trim()) {
-      limparAnalise();
-      clearStatus();
+      if (!workbookOptions) {
+        limparAnalise();
+        clearStatus();
+      }
       return;
     }
 
-    parsed = AXISEngine.analisarTexto(text);
-    association = null;
+    workbookOptions = null;
+    $("disciplineWrap").classList.remove("show");
+    parsed = AXISEngine.analisarColagem(text);
+    selectedOption = null;
 
-    if (parsed.error) {
+    if (parsed.erro) {
       limparAnalise();
-      setStatus(parsed.error, "error");
-      return;
-    }
-
-    lastResultSource = "texto colado";
-    exibirAssociacao();
-  }
-
-  function matrizParaAssociacao(matrix, source) {
-    parsed = AXISEngine.analisarMatriz(matrix);
-    association = null;
-    lastResultSource = source;
-
-    if (parsed.error) {
-      limparAnalise();
-      setStatus(parsed.error, "error");
+      setStatus(parsed.erro, "error");
       return;
     }
 
     exibirAssociacao();
   }
+
+  function usarOpcao(opcao, automatica) {
+    if (!opcao) return;
+    selectedOption = opcao;
+    parsed = { registros: opcao.registros, erro: null };
+    $("disciplineWrap").classList.remove("show");
+    exibirAssociacao();
+
+    if (automatica) {
+      setStatus("Disciplina da planilha reconhecida pela turma aberta no SIAP. " +
+        opcao.rotulo + ". " + $("status").textContent, "success");
+    }
+  }
+
+  function escolherDisciplinaAutomaticamente() {
+    if (!workbookOptions || !workbookOptions.opcoes?.length) return;
+
+    const opcoes = workbookOptions.opcoes;
+    const deteccao = roster?.disciplina;
+
+    if (opcoes.length === 1) {
+      usarOpcao(opcoes[0], true);
+      return;
+    }
+
+    if (deteccao && !deteccao.ambiguo && deteccao.nome) {
+      const matches = opcoes.filter(op =>
+        AXISEngine.correspondeDisciplina(op.disciplina, deteccao.nome)
+      );
+      if (matches.length === 1) {
+        usarOpcao(matches[0], true);
+        return;
+      }
+    }
+
+    const select = $("disciplineSelect");
+    select.replaceChildren();
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Escolha a opção correspondente…";
+    select.appendChild(placeholder);
+
+    opcoes.forEach(op => {
+      const option = document.createElement("option");
+      option.value = op.chave;
+      option.textContent = op.rotulo;
+      select.appendChild(option);
+    });
+
+    $("disciplineWrap").classList.add("show");
+    $("disciplineNote").textContent = deteccao?.ambiguo
+      ? "O SIAP indicou mais de uma disciplina. Escolha a opção correta."
+      : deteccao?.nome
+        ? "O SIAP identificou " + deteccao.nome + ", mas a planilha não apresentou uma correspondência única. Escolha a opção correta."
+        : "Não foi possível reconhecer uma disciplina única no SIAP. Escolha a opção correta para evitar lançar resultados na matéria errada.";
+
+    limparAnalisePreservandoSelecao();
+    setStatus("Planilha lida. Só falta identificar qual conjunto corresponde à disciplina aberta no SIAP.", "warn");
+  }
+
+  function limparAnalisePreservandoSelecao() {
+    parsed = null;
+    association = null;
+    selectedOption = null;
+    $("summary").classList.remove("show");
+    $("launch").disabled = true;
+    $("launch").textContent = "PREPARAR LANÇAMENTO";
+    $("pending").replaceChildren();
+  }
+
+  $("disciplineSelect").addEventListener("change", () => {
+    if (!workbookOptions) return;
+    const option = workbookOptions.opcoes.find(x => x.chave === $("disciplineSelect").value);
+    if (!option) {
+      limparAnalisePreservandoSelecao();
+      return;
+    }
+    usarOpcao(option, false);
+  });
 
   async function inflateRaw(bytes) {
     if (typeof DecompressionStream !== "function") {
-      throw new Error("Este navegador não consegue abrir XLSX diretamente. Salve a planilha como CSV ou copie a tabela.");
+      throw new Error("Este navegador não oferece a descompactação necessária para XLSX. Use CSV/TSV ou cole a tabela.");
     }
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -230,7 +318,6 @@
     for (let p = Math.max(0, bytes.length - 65557); p <= bytes.length - 22; p++) {
       if (view.getUint32(p, true) === 0x06054b50) eocd = p;
     }
-
     if (eocd < 0) throw new Error("O arquivo não parece ser uma planilha XLSX válida.");
 
     const entries = view.getUint16(eocd + 10, true);
@@ -249,7 +336,6 @@
       const commentLength = view.getUint16(cursor + 32, true);
       const localOffset = view.getUint32(cursor + 42, true);
       const name = decoder.decode(bytes.slice(cursor + 46, cursor + 46 + nameLength));
-
       cursor += 46 + nameLength + extraLength + commentLength;
 
       if (name.endsWith("/")) continue;
@@ -267,7 +353,6 @@
 
       files.set(name, decoder.decode(data));
     }
-
     return files;
   }
 
@@ -315,73 +400,92 @@
 
     const workbook = parseXml(workbookXml, "workbook.xml");
     const relations = parseXml(relationsXml, "workbook.xml.rels");
-    const firstSheet = xmlElements(workbook, "sheet")[0];
-
-    if (!firstSheet) throw new Error("O arquivo não possui uma aba de dados.");
-
-    const relationId = [...firstSheet.attributes].find(a => a.localName === "id")?.value;
-    const relation = xmlElements(relations, "Relationship")
-      .find(x => x.getAttribute("Id") === relationId);
-
-    if (!relation) throw new Error("Não encontrei a primeira aba da planilha.");
-
-    const sheetPath = resolveSheetPath(relation.getAttribute("Target"));
-    const sheetXml = files.get(sheetPath);
-    if (!sheetXml) throw new Error("Não consegui abrir a primeira aba da planilha.");
-
     const sharedXml = files.get("xl/sharedStrings.xml");
     const shared = sharedXml
       ? xmlElements(parseXml(sharedXml, "sharedStrings.xml"), "si").map(si => si.textContent || "")
       : [];
 
-    const sheet = parseXml(sheetXml, sheetPath);
-    const matrix = [];
+    const relationList = xmlElements(relations, "Relationship");
+    const sheetDefinitions = xmlElements(workbook, "sheet");
+    const sheets = [];
 
-    xmlElements(sheet, "row").forEach(row => {
-      const values = [];
-      xmlElements(row, "c").forEach(cell => {
-        const reference = cell.getAttribute("r");
-        const index = columnNumber(reference);
-        const type = cell.getAttribute("t");
-        let value = "";
+    for (const definition of sheetDefinitions) {
+      const relationId = [...definition.attributes].find(a => a.localName === "id")?.value;
+      const relation = relationList.find(x => x.getAttribute("Id") === relationId);
+      if (!relation) continue;
 
-        if (type === "inlineStr") {
-          value = xmlElements(cell, "t").map(t => t.textContent || "").join("");
-          if (!value) value = cell.textContent || "";
-        } else {
-          const v = xmlElements(cell, "v")[0];
-          value = v ? v.textContent : "";
-          if (type === "s" && value !== "") value = shared[Number(value)] ?? "";
-          if (type === "b") value = value === "1" ? "TRUE" : "FALSE";
-        }
+      const path = resolveSheetPath(relation.getAttribute("Target"));
+      const xml = files.get(path);
+      if (!xml) continue;
 
-        if (index >= 0) values[index] = value;
+      const sheet = parseXml(xml, path);
+      const matrix = [];
+
+      xmlElements(sheet, "row").forEach(row => {
+        const values = [];
+        xmlElements(row, "c").forEach(cell => {
+          const index = columnNumber(cell.getAttribute("r"));
+          const type = cell.getAttribute("t");
+          let value = "";
+
+          if (type === "inlineStr") {
+            value = xmlElements(cell, "t").map(t => t.textContent || "").join("");
+            if (!value) value = cell.textContent || "";
+          } else {
+            const v = xmlElements(cell, "v")[0];
+            value = v ? v.textContent : "";
+            if (type === "s" && value !== "") value = shared[Number(value)] ?? "";
+            if (type === "b") value = value === "1" ? "TRUE" : "FALSE";
+          }
+          if (index >= 0) values[index] = value;
+        });
+        matrix.push(values);
       });
-      matrix.push(values);
-    });
 
-    return matrix;
+      sheets.push({ nome: definition.getAttribute("name") || "Planilha " + (sheets.length + 1), matriz: matrix });
+    }
+
+    if (!sheets.length) throw new Error("A planilha não contém abas de dados legíveis.");
+    return sheets;
   }
 
   async function importFile(file) {
     if (!file) return;
     try {
       setStatus("Lendo " + file.name + "…", "info");
+
       const name = file.name.toLowerCase();
-      let matrix;
+      $("paste").value = "";
+      limparAnalise();
 
       if (/\.xlsx$|\.xlsm$/.test(name)) {
-        matrix = await readXlsx(file);
-      } else if (/\.csv$|\.tsv$|\.txt$/.test(name)) {
-        matrix = AXISEngine.textoParaMatriz(await file.text());
-      } else {
-        throw new Error("Formato não suportado. Use XLSX, XLSM, CSV, TSV ou TXT.");
+        const sheets = await readXlsx(file);
+        workbookOptions = AXISEngine.lerPlanilhaEvalBeeMatrizes(sheets);
+
+        if (workbookOptions.erro) {
+          throw new Error(workbookOptions.erro);
+        }
+
+        escolherDisciplinaAutomaticamente();
+        return;
       }
 
-      $("paste").value = "";
-      matrizParaAssociacao(matrix, file.name);
+      if (/\.xls$/.test(name)) {
+        throw new Error("O formato antigo .xls ainda não está disponível nesta versão. Abra o arquivo no Excel e salve como .xlsx ou CSV.");
+      }
+
+      if (/\.csv$|\.tsv$|\.txt$/.test(name)) {
+        parsed = AXISEngine.analisarColagem(await file.text());
+        if (parsed.erro) throw new Error(parsed.erro);
+        exibirAssociacao();
+        return;
+      }
+
+      throw new Error("Formato não suportado. Use XLSX, XLSM, CSV, TSV ou TXT.");
     } catch (error) {
       console.error("AXIS arquivo:", error);
+      limparAnalise();
+      workbookOptions = null;
       setStatus(error.message || "Não foi possível ler o arquivo.", "error");
     } finally {
       $("file").value = "";
@@ -391,7 +495,7 @@
   async function prepararLancamento() {
     if (!association || !roster || !activeTabId) return;
 
-    const assignments = association.associated.map(r => ({
+    const assignments = association.associados.map(r => ({
       chamada: r.chamada,
       nomeSIAP: r.nomeSIAP,
       acertos: r.acertos,
@@ -401,7 +505,7 @@
 
     $("launch").disabled = true;
     $("launch").textContent = "PREPARANDO…";
-    setStatus("Preparando os campos liberados no SIAP…", "info");
+    setStatus("Preparando os campos elegíveis no SIAP…", "info");
 
     try {
       const response = await apiCall("tabs", "sendMessage", [
@@ -417,19 +521,17 @@
         throw new Error(response?.erro || "A página do SIAP não respondeu à preparação.");
       }
 
-      const r = response;
       const message =
-        "Preparadas: " + r.preenchidas +
-        " · Já corretas: " + r.jaCorretas +
-        " · Ausentes: " + r.ausentes +
-        " · Transferidos: " + r.transferidos +
-        " · Bloqueados: " + r.bloqueados +
-        " · Frequência para revisar: " + r.frequenciaRevisar +
-        " · Não conferidos: " + r.naoConferidos;
+        "Preparadas: " + response.preenchidas +
+        " · Já corretas: " + response.jaCorretas +
+        " · Ausentes: " + response.ausentes +
+        " · Transferidos: " + response.transferidos +
+        " · Bloqueados: " + response.bloqueados +
+        " · Frequência para revisar: " + response.frequenciaRevisar +
+        " · Não conferidos: " + response.naoConferidos;
 
       setStatus(message + ". O botão SALVAR não foi acionado.", "success");
-
-      mostrarPendencias(r.pendencias || []);
+      mostrarPendencias(response.pendencias || []);
       $("launch").textContent = "LANÇAMENTO PREPARADO";
       $("launch").disabled = true;
     } catch (error) {
