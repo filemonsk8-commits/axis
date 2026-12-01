@@ -49,22 +49,22 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 "use strict";
 const $=id=>document.getElementById(id), paste=$("paste"), file=$("file"), statusBox=$("status"), results=$("results"), rows=$("rows"), count=$("count"), next=$("next");
 let pasteTimer=null, installPrompt=null, lastText="";
-const norm=v=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/\\s+/g," ").trim();
+const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function say(message,type="info"){statusBox.textContent=message;statusBox.className="status show "+type}
 function clear(){rows.replaceChildren();results.classList.remove("show");next.classList.remove("show")}
 function split(line,sep){let out=[],value="",quoted=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(quoted&&line[i+1]==='"'){value+='"';i++}else quoted=!quoted}else if(c===sep&&!quoted){out.push(value.trim());value=""}else value+=c}out.push(value.trim());return out}
 function matrixFromText(text){
- const lines=String(text??"").replace(/^\\uFEFF/,"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const lines=String(text??"").replace(/^\uFEFF/,"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  if(!lines.length)return [];
  const md=lines.some(x=>x.includes("|")&&(x.startsWith("|")||x.split("|").length>=3));
- if(md)return lines.filter(x=>!/^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?$/.test(x)).map(x=>split(x.replace(/^\\|/,"").replace(/\\|$/,""),"|"));
- let sep="\\t",best=0;for(const candidate of ["\\t",";",",","|"]){let score=lines.slice(0,10).reduce((s,x)=>s+Math.max(0,split(x,candidate).length-1),0);if(score>best){best=score;sep=candidate}}
+ if(md)return lines.filter(x=>!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(x)).map(x=>split(x.replace(/^\|/,"").replace(/\|$/,""),"|"));
+ let sep="\t",best=0;for(const candidate of ["\t",";",",","|"]){let score=lines.slice(0,10).reduce((s,x)=>s+Math.max(0,split(x,candidate).length-1),0);if(score>best){best=score;sep=candidate}}
  return lines.map(x=>split(x,sep));
 }
-function num(v){let m=String(v??"").trim().match(/[-+]?\\d+(?:[.,]\\d+)?/);if(!m)return null;let n=Number(m[0].replace(",","."));return Number.isFinite(n)?n:null}
+function num(v){let m=String(v??"").trim().match(/[-+]?\d+(?:[.,]\d+)?/);if(!m)return null;let n=Number(m[0].replace(",","."));return Number.isFinite(n)?n:null}
 function getRecords(data){
  if(!data.length)return [];
- const nameRx=/estudante|aluno|aluna|nome|student|participante/,scoreRx=/acertos?|respostas?\\s*corretas|respostas?\\s*certas|correct\\s*answers|correct\\s*responses|pontuacao/;
+ const nameRx=/estudante|aluno|aluna|nome|student|participante/,scoreRx=/acertos?|respostas?\s*corretas|respostas?\s*certas|correct\s*answers|correct\s*responses|pontuacao/;
  let header=null;
  for(let i=0;i<Math.min(data.length,12);i++){let h=data[i].map(norm),a=h.findIndex(x=>nameRx.test(x)),b=h.findIndex(x=>scoreRx.test(x));if(a>=0&&b>=0&&a!==b){header={row:i,name:a,score:b};break}}
  let start=header?header.row+1:0,nameCol=header?header.name:0,scoreCol=header?header.score:-1;
@@ -80,7 +80,7 @@ function showRecords(records,source){
 function processPaste(){if(!paste.value.trim()){clear();statusBox.className="status";lastText="";return}if(paste.value===lastText)return;lastText=paste.value;showRecords(getRecords(matrixFromText(paste.value)),"texto colado")}
 paste.addEventListener("input",()=>{clearTimeout(pasteTimer);pasteTimer=setTimeout(processPaste,220)});
 async function loadXlsx(){if(window.XLSX)return;say("Carregando leitor de planilhas…");await new Promise((ok,no)=>{let s=document.createElement("script");s.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Não consegui carregar o leitor de Excel. Confira a conexão e tente novamente."));document.head.append(s)})}
-async function importFile(f){if(!f)return;clear();say("Lendo "+f.name+"…");try{let data;if(/\\.(xlsx|xls|xlsm)$/i.test(f.name)){await loadXlsx();let wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),sheet=wb.SheetNames[0];if(!sheet)throw Error("A planilha está vazia.");data=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:false,defval:""})}else data=matrixFromText(await f.text());showRecords(getRecords(data),f.name);paste.value="";lastText=""}catch(e){console.error(e);say(e.message||"Falha ao ler o arquivo.","error")}finally{file.value=""}}
+async function importFile(f){if(!f)return;clear();say("Lendo "+f.name+"…");try{let data;if(/\.(xlsx|xls|xlsm)$/i.test(f.name)){await loadXlsx();let wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),sheet=wb.SheetNames[0];if(!sheet)throw Error("A planilha está vazia.");data=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:false,defval:""})}else data=matrixFromText(await f.text());showRecords(getRecords(data),f.name);paste.value="";lastText=""}catch(e){console.error(e);say(e.message||"Falha ao ler o arquivo.","error")}finally{file.value=""}}
 file.addEventListener("change",e=>importFile(e.target.files?.[0]));
 paste.addEventListener("dragover",e=>e.preventDefault());paste.addEventListener("drop",e=>{e.preventDefault();let f=e.dataTransfer?.files?.[0];if(f)importFile(f);else{let t=e.dataTransfer?.getData("text");if(t){paste.value=t;processPaste()}}});
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").style.display="block"});
