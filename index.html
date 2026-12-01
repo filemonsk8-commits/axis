@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122b49"><meta name="description" content="AXIS — assistente de lançamento de notas">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="AXIS">
+<title>AXIS — Lançamento de notas</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./axis-icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--navy:#122b49;--blue:#2563eb;--ink:#18283d;--muted:#718096;--line:#e2e9f1;--page:#f4f7fb;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{background:var(--navy);color:white;min-height:74px;padding:13px clamp(16px,4vw,44px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:44px;height:44px}.logo{font-size:23px;font-weight:850;letter-spacing:2px}.sub{font-size:9px;letter-spacing:1.2px;color:#c5d8f0;font-weight:750;margin-top:4px}
+button,label{font:inherit}.install{display:none;border:1px solid #55779d;background:#203f65;color:white;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:750}
+main{width:min(900px,calc(100% - 30px));margin:34px auto 55px}.eyebrow{color:var(--blue);font-size:10px;font-weight:850;letter-spacing:1.4px;text-transform:uppercase}
+h1{color:var(--navy);font-size:clamp(27px,5vw,36px);letter-spacing:-1px;margin:7px 0 5px}.intro{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 22px}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:clamp(16px,3vw,26px);box-shadow:0 12px 34px #142b4910}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.head h2{font-size:16px;color:var(--navy);margin:0}
+.tag{background:#eff6ff;color:#315b97;border-radius:99px;padding:6px 10px;font-size:10px;font-weight:850}
+.help{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+textarea{display:block;width:100%;min-height:205px;resize:vertical;border:1px solid #d6e0eb;border-radius:12px;padding:14px;background:#fbfdff;color:var(--ink);outline:none;font:13px/1.6 ui-monospace,Consolas,monospace}
+textarea:focus{border-color:#79a6f5;box-shadow:0 0 0 3px #2563eb19}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:13px}
+.file{background:var(--navy);color:white;border-radius:10px;padding:11px 15px;font-size:12px;font-weight:750;cursor:pointer}#file{display:none}.formats{font-size:10px;color:var(--muted)}
+.status{display:none;margin-top:15px;padding:11px 13px;border-radius:10px;font-size:12px;line-height:1.5}.status.show{display:block}.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}.success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.results{display:none;margin-top:18px}.results.show{display:block}.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.rhead h2{margin:0;color:var(--navy);font-size:17px}.count{color:var(--green);background:#f0fdf4;border:1px solid #bbf7d0;border-radius:99px;padding:7px 11px;font-size:11px;font-weight:850}
+.tablewrap{max-height:390px;overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;font-size:12px}thead{position:sticky;top:0;background:#f5f8fc}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{font-size:10px;text-transform:uppercase;color:#596d84;letter-spacing:.5px}td:last-child,th:last-child{text-align:center;width:100px}tbody tr:last-child td{border-bottom:0}
+.next{display:none;margin-top:14px;padding:13px 15px;background:#f7fbff;border:1px solid #dbeafe;border-radius:11px;color:#47617e;font-size:12px;line-height:1.55}.next.show{display:block}.next strong{display:block;color:var(--navy);margin-bottom:3px}
+footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-height:1.6}
+@media(max-width:600px){main{margin-top:24px}.top{min-height:66px}.logo{font-size:21px}textarea{min-height:170px}.actions{align-items:stretch}.file{text-align:center}.formats{text-align:center;width:100%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><img src="./axis-icon.svg" alt=""><div><div class="logo">AXIS</div><div class="sub">ASSISTENTE DE LANÇAMENTO</div></div></div><button id="install" class="install">Instalar AXIS</button></header>
+<main>
+<section><div class="eyebrow">Central de lançamento</div><h1>Lançamento de notas</h1><p class="intro">Cole os resultados ou importe a planilha. O AXIS organiza estudantes e acertos automaticamente.</p></section>
+<section class="card">
+<div class="head"><h2>Resultados da avaliação</h2><span class="tag">IMPORTAÇÃO DIRETA</span></div>
+<p class="help">Cole a tabela do EvalBee, Excel ou outro sistema. A leitura começa automaticamente, sem botão de confirmação.</p>
+<textarea id="paste" spellcheck="false" placeholder="Estudante&#9;ACERTOS&#10;Ana Beatriz&#9;8&#10;Arthur Marques&#9;7&#10;Débora Vitória&#9;9" aria-label="Resultados da avaliação"></textarea>
+<div class="actions"><label class="file" for="file">＋ Importar arquivo</label><input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt"><span class="formats">Excel · CSV · TSV · Texto</span></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</section>
+<section id="results" class="card results"><div class="rhead"><h2>Estudantes identificados</h2><span id="count" class="count">0 estudantes</span></div><div class="tablewrap"><table><thead><tr><th>Estudante</th><th>Acertos</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div id="next" class="next"><strong>Importação organizada.</strong>A lista está pronta para a próxima etapa: associação automática com a turma aberta no SIAP.</div>
+<footer>AXIS · O professor confere os dados e realiza o salvamento oficial no SIAP.<br>Os nomes importados permanecem nesta sessão e não são enviados a um servidor.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), paste=$("paste"), file=$("file"), statusBox=$("status"), results=$("results"), rows=$("rows"), count=$("count"), next=$("next");
+let pasteTimer=null, installPrompt=null, lastText="";
+const norm=v=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/\\s+/g," ").trim();
+function say(message,type="info"){statusBox.textContent=message;statusBox.className="status show "+type}
+function clear(){rows.replaceChildren();results.classList.remove("show");next.classList.remove("show")}
+function split(line,sep){let out=[],value="",quoted=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(quoted&&line[i+1]==='"'){value+='"';i++}else quoted=!quoted}else if(c===sep&&!quoted){out.push(value.trim());value=""}else value+=c}out.push(value.trim());return out}
+function matrixFromText(text){
+ const lines=String(text??"").replace(/^\\uFEFF/,"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ if(!lines.length)return [];
+ const md=lines.some(x=>x.includes("|")&&(x.startsWith("|")||x.split("|").length>=3));
+ if(md)return lines.filter(x=>!/^\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?$/.test(x)).map(x=>split(x.replace(/^\\|/,"").replace(/\\|$/,""),"|"));
+ let sep="\\t",best=0;for(const candidate of ["\\t",";",",","|"]){let score=lines.slice(0,10).reduce((s,x)=>s+Math.max(0,split(x,candidate).length-1),0);if(score>best){best=score;sep=candidate}}
+ return lines.map(x=>split(x,sep));
+}
+function num(v){let m=String(v??"").trim().match(/[-+]?\\d+(?:[.,]\\d+)?/);if(!m)return null;let n=Number(m[0].replace(",","."));return Number.isFinite(n)?n:null}
+function getRecords(data){
+ if(!data.length)return [];
+ const nameRx=/estudante|aluno|aluna|nome|student|participante/,scoreRx=/acertos?|respostas?\\s*corretas|respostas?\\s*certas|correct\\s*answers|correct\\s*responses|pontuacao/;
+ let header=null;
+ for(let i=0;i<Math.min(data.length,12);i++){let h=data[i].map(norm),a=h.findIndex(x=>nameRx.test(x)),b=h.findIndex(x=>scoreRx.test(x));if(a>=0&&b>=0&&a!==b){header={row:i,name:a,score:b};break}}
+ let start=header?header.row+1:0,nameCol=header?header.name:0,scoreCol=header?header.score:-1;
+ if(scoreCol<0){let width=Math.max(...data.map(r=>r.length)),best=0;for(let c=1;c<width;c++){let vals=data.slice(start).map(r=>r[c]).filter(v=>String(v??"").trim()),valid=vals.filter(v=>num(v)!==null).length,ratio=vals.length?valid/vals.length:0;if(valid>0&&ratio>best){best=ratio;scoreCol=c}}}
+ if(scoreCol<0)return [];
+ return data.slice(start).map(r=>({name:String(r[nameCol]??"").trim(),score:num(r[scoreCol])})).filter(r=>r.name&&r.score!==null&&!/^(estudante|aluno|aluna|nome)$/i.test(r.name));
+}
+function showRecords(records,source){
+ clear();if(!records.length){say("Não encontrei uma lista reconhecível. Preciso identificar uma coluna de estudante e outra de acertos ou respostas corretas.","error");return}
+ const frag=document.createDocumentFragment();for(const r of records){const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td");a.textContent=r.name;b.textContent=String(r.score);tr.append(a,b);frag.append(tr)}
+ rows.append(frag);count.textContent=records.length+(records.length===1?" estudante":" estudantes");results.classList.add("show");next.classList.add("show");say(records.length+" estudantes identificados em "+source+".","success");
+}
+function processPaste(){if(!paste.value.trim()){clear();statusBox.className="status";lastText="";return}if(paste.value===lastText)return;lastText=paste.value;showRecords(getRecords(matrixFromText(paste.value)),"texto colado")}
+paste.addEventListener("input",()=>{clearTimeout(pasteTimer);pasteTimer=setTimeout(processPaste,220)});
+async function loadXlsx(){if(window.XLSX)return;say("Carregando leitor de planilhas…");await new Promise((ok,no)=>{let s=document.createElement("script");s.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Não consegui carregar o leitor de Excel. Confira a conexão e tente novamente."));document.head.append(s)})}
+async function importFile(f){if(!f)return;clear();say("Lendo "+f.name+"…");try{let data;if(/\\.(xlsx|xls|xlsm)$/i.test(f.name)){await loadXlsx();let wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),sheet=wb.SheetNames[0];if(!sheet)throw Error("A planilha está vazia.");data=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,raw:false,defval:""})}else data=matrixFromText(await f.text());showRecords(getRecords(data),f.name);paste.value="";lastText=""}catch(e){console.error(e);say(e.message||"Falha ao ler o arquivo.","error")}finally{file.value=""}}
+file.addEventListener("change",e=>importFile(e.target.files?.[0]));
+paste.addEventListener("dragover",e=>e.preventDefault());paste.addEventListener("drop",e=>{e.preventDefault();let f=e.dataTransfer?.files?.[0];if(f)importFile(f);else{let t=e.dataTransfer?.getData("text");if(t){paste.value=t;processPaste()}}});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").style.display="block"});
+$("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").style.display="none"});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("AXIS offline:",e)));
+console.info("AXIS 0.1 iniciado.");
+</script>
+</body></html>
