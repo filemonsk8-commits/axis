@@ -49,6 +49,137 @@
     return document.querySelector(TABLE_SELECTOR);
   }
 
+  const CODIGOS_DISCIPLINA = {
+    "1": "Língua Portuguesa",
+    "2": "Matemática",
+    "3": "Geografia",
+    "4": "História",
+    "7": "Educação Física",
+    "8": "Arte",
+    "322": "Inglês",
+    "790": "Ciências"
+  };
+
+  function normalizarDisciplina(valor) {
+    let s = String(valor ?? "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    s = s.replace(/^(disciplina|materia|componentecurricular|componente)/, "");
+    const aliases = {
+      portugues: "linguaportuguesa",
+      portuguesa: "linguaportuguesa",
+      linguaportugues: "linguaportuguesa",
+      edfisica: "educacaofisica",
+      educacaofisica: "educacaofisica",
+      cienciasdanatureza: "ciencias",
+      ingles: "ingles",
+      linguainglesa: "ingles"
+    };
+    return aliases[s] || s;
+  }
+
+  function elementoVisivel(el) {
+    if (!el) return false;
+    const st = window.getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden" &&
+      el.getClientRects().length > 0;
+  }
+
+  function textoUtilDisciplina(valor) {
+    const t = String(valor ?? "").replace(/\s+/g, " ").trim();
+    if (!t || t.length > 120) return "";
+    const key = normalizarDisciplina(t);
+    if (
+      /^(selecione|todos|todas)$/.test(key) ||
+      /selecaoautomatica|escolhamanual|aguardando|carregando|naoidentificada/.test(key) ||
+      /^(disciplina|materia|componentecurricular|componente)$/.test(key)
+    ) return "";
+
+    return t
+      .replace(/^(disciplina|mat[eé]ria|componente curricular|componente)\s*[:\-]\s*/i, "")
+      .replace(/^\d+\s*[-–:]\s*/, "")
+      .replace(/\s*[-–:]\s*\d+º?\s*(?:ano|série|s[eé]rie)?$/i, "")
+      .replace(/\s*\(\d+\)\s*$/, "")
+      .trim();
+  }
+
+  function detectarDisciplinaSIAP() {
+    const prioritarios = [];
+    const secundarios = [];
+    const adicionar = (lista, valor, fonte) => {
+      const nome = textoUtilDisciplina(valor);
+      if (nome) lista.push({ nome, fonte });
+    };
+
+    [...document.querySelectorAll("select, input, textarea")].forEach(el => {
+      if (el.closest("#axis-70-abrir")) return;
+      const meta = [
+        el.id, el.name, el.getAttribute("aria-label"), el.getAttribute("title")
+      ].filter(Boolean).join(" ");
+      const rotulos = el.labels ? [...el.labels].map(x => x.innerText || "").join(" ") : "";
+      const contexto = meta + " " + rotulos + " " +
+        (el.closest("tr")?.innerText || el.parentElement?.innerText || "");
+
+      if (!/disciplina|materia|componente.?curricular|componente/i.test(contexto)) return;
+      if (!elementoVisivel(el) && !(el.tagName === "INPUT" && el.type === "hidden")) return;
+
+      if (el.tagName === "SELECT") {
+        const textoOpcao = textoUtilDisciplina(el.selectedOptions?.[0]?.textContent);
+        if (textoOpcao && !/^\d+$/.test(textoOpcao)) {
+          adicionar(prioritarios, textoOpcao, "campo " + (meta || "disciplina"));
+        }
+        const codigo = CODIGOS_DISCIPLINA[String(el.value ?? "").trim()];
+        if (codigo) adicionar(prioritarios, codigo, "código " + el.value);
+      } else {
+        const value = String(el.value ?? "").trim();
+        const codigo = CODIGOS_DISCIPLINA[value];
+        if (codigo) adicionar(prioritarios, codigo, "código " + value);
+        else if (value && !/^\d+$/.test(value)) adicionar(prioritarios, value, "campo " + (meta || "disciplina"));
+      }
+    });
+
+    [...document.querySelectorAll("label, td, th, span, div, p, h1, h2, h3, legend")]
+      .forEach(el => {
+        if (el.closest("#axis-70-abrir") || !elementoVisivel(el)) return;
+        const txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt || txt.length > 160) return;
+        const match = txt.match(/(?:disciplina|mat[eé]ria|componente curricular|componente)\s*[:\-]\s*([^|;·]+)/i);
+        if (match) adicionar(secundarios, match[1], "texto da tela");
+
+        if (/^(disciplina|mat[eé]ria|componente curricular|componente)\s*:?$/i.test(txt)) {
+          const next = el.nextElementSibling;
+          if (next && !next.closest("#axis-70-abrir")) {
+            adicionar(secundarios, next.innerText || next.textContent, "rótulo da tela");
+          }
+          const cell = el.closest("td, th");
+          if (cell?.nextElementSibling && !cell.nextElementSibling.closest("#axis-70-abrir")) {
+            adicionar(secundarios, cell.nextElementSibling.innerText, "célula ao lado do rótulo");
+          }
+        }
+      });
+
+    const list = prioritarios.length ? prioritarios : secundarios;
+    const unique = new Map();
+    list.forEach(item => {
+      const key = normalizarDisciplina(item.nome);
+      if (key && !unique.has(key)) unique.set(key, item);
+    });
+
+    if (unique.size === 1) {
+      const item = [...unique.values()][0];
+      return { nome: item.nome, fonte: item.fonte, ambiguo: false, opcoes: [] };
+    }
+    if (unique.size > 1) {
+      return {
+        nome: "",
+        fonte: "",
+        ambiguo: true,
+        opcoes: [...unique.values()].map(x => x.nome)
+      };
+    }
+    return { nome: "", fonte: "", ambiguo: false, opcoes: [] };
+  }
+
   function lerTurma() {
     const tabela = localizarTabela();
     if (!tabela) {
@@ -110,6 +241,7 @@
         frequencia: a.frequencia
       })),
       fingerprint,
+      disciplina: detectarDisciplinaSIAP(),
       titulo: document.title,
       url: location.href,
       total: alunos.length
