@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXIS — Aplicativo de lançamento</title>
+<style>
+:root{color-scheme:light;--navy:#132d4c;--blue:#2563eb;--ink:#17263a;--muted:#718096;--line:#e1e8f0;--bg:#f4f7fb;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:18px clamp(18px,4vw,48px);display:flex;align-items:center;gap:12px}
+header img{width:34px;height:34px}
+.brand{font-weight:850;font-size:19px;letter-spacing:1.9px}
+.subtitle{font-size:9px;letter-spacing:1px;color:#c6d8ee;font-weight:700;margin-top:2px}
+main{width:min(920px,calc(100% - 32px));margin:30px auto;padding:0 0 28px}
+.connection{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-bottom:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;flex:none}
+.dot.ok{background:#16a34a}.dot.bad{background:#dc2626}
+.connection-text{font-size:11px;font-weight:750;color:var(--navy)}
+.small{font-size:10px;color:var(--muted);margin-top:2px}
+label.heading{display:block;font-size:12px;font-weight:800;color:var(--navy);margin:11px 0 7px}
+textarea{width:100%;min-height:230px;resize:vertical;border:1px solid #d4deea;border-radius:10px;padding:11px;background:#fff;color:var(--ink);outline:none;font:11px/1.55 ui-monospace,Consolas,monospace}
+textarea:focus{border-color:#76a2f0;box-shadow:0 0 0 3px #2563eb18}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+.file{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #cfdae7;border-radius:9px;background:#fff;color:var(--navy);font-size:11px;font-weight:750;cursor:pointer}
+#file{display:none}
+.filehint{font-size:9px;color:var(--muted);text-align:right}
+.discipline{display:none;margin-top:11px;padding:10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:9px}
+.discipline.show{display:block}
+.discipline label{display:block;font-size:10px;font-weight:850;color:#854d0e;margin-bottom:6px}
+.discipline select{width:100%;border:1px solid #eabf55;border-radius:8px;padding:9px;background:#fff;color:#45320a;font-size:11px}
+.discipline-note{font-size:10px;color:#8a5a13;line-height:1.4;margin-top:6px}
+.summary{display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px}
+.summary.show{display:block}
+.summary-title{font-size:11px;font-weight:850;color:var(--navy);margin-bottom:7px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:#f6f9fc;border-radius:7px;padding:7px 8px}
+.stat strong{display:block;color:var(--navy);font-size:15px}
+.stat span{font-size:9px;color:var(--muted)}
+.action{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--blue);color:white;font-size:12px;font-weight:850;letter-spacing:.3px;cursor:pointer}
+.action:disabled{background:#a8b8ce;cursor:not-allowed}
+.status{display:none;margin-top:10px;padding:10px;border-radius:9px;font-size:11px;line-height:1.5}
+.status.show{display:block}.status.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}.status.success{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}.status.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}.status.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.pending{margin-top:8px;font-size:10px;color:#7c2d12}
+.pending div{margin-top:4px}
+footer{width:min(920px,calc(100% - 32px));margin:0 auto;padding:0 0 22px;text-align:center;color:#8492a3;font-size:9px;line-height:1.45}
+</style>
+</head>
+<body>
+<header>
+<img src="../axis-icon.svg" alt="">
+<div><div class="brand">AXIS</div><div class="subtitle">PROVA DE BLOCO · ASSISTENTE DE LANÇAMENTO</div></div>
+</header>
+<main>
+<div class="connection">
+<span id="dot" class="dot"></span>
+<div><div id="connectionText" class="connection-text">Verificando turma do SIAP…</div><div id="connectionSub" class="small">A turma aberta será identificada automaticamente.</div></div>
+</div>
+
+<label class="heading" for="paste">Resultados da avaliação</label>
+<textarea id="paste" spellcheck="false" placeholder="Cole os resultados do EvalBee, Excel ou CSV.&#10;&#10;Estudante&#9;ACERTOS&#10;Ana Beatriz&#9;8&#10;Arthur Marques&#9;7"></textarea>
+<div class="controls">
+<label class="file" for="file">＋ Importar arquivo</label>
+<input id="file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt">
+<span class="filehint">XLSX · XLSM · CSV · TSV · TXT</span>
+</div>
+
+<section id="disciplineWrap" class="discipline">
+<label for="disciplineSelect">A planilha contém mais de uma opção. Escolha a correspondente à disciplina aberta no SIAP.</label>
+<select id="disciplineSelect"></select>
+<div id="disciplineNote" class="discipline-note"></div>
+</section>
+
+<section id="summary" class="summary">
+<div class="summary-title">Pronto para preparar</div>
+<div class="stats">
+<div class="stat"><strong id="matched">0</strong><span>Associados</span></div>
+<div class="stat"><strong id="approx">0</strong><span>Por aproximação</span></div>
+<div class="stat"><strong id="transferred">0</strong><span>Transferidos no SIAP</span></div>
+<div class="stat"><strong id="unmatched">0</strong><span>Sem associação</span></div>
+</div>
+</section>
+
+<button id="launch" class="action" disabled>PREPARAR LANÇAMENTO</button>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="pending" class="pending"></div>
+</main>
+<footer>O AXIS considera a frequência e a situação do SIAP. Não aciona o botão SALVAR.</footer>
+<script src="../core/axis-engine.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
