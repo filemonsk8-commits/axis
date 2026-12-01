@@ -56,8 +56,8 @@ function clear(){rows.replaceChildren();results.classList.remove("show");next.cl
 function matrixFromText(text){return AXISEngine.textoParaMatriz(text)}
 function getRecords(data){
  const result=AXISEngine.analisarMatriz(data);
- if(result.error)return [];
- return result.records
+ if(result.erro)return [];
+ return result.registros
    .filter(r=>r.acertos!==null&&r.acertos>=0)
    .map(r=>({name:r.nome,score:r.acertos}));
 }
