@@ -3,7 +3,7 @@
 
   const $ = id => document.getElementById(id);
   const api = globalThis.browser || globalThis.chrome;
-  const usePromises = !!globalThis.browser && !globalThis.chrome;
+  const usePromises = !!globalThis.browser;
 
   let activeTabId = null;
   let roster = null;
