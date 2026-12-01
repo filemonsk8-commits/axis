@@ -4,7 +4,7 @@
   if (window.__AXIS_SIAP_BRIDGE__) return;
   window.__AXIS_SIAP_BRIDGE__ = true;
 
-  const VERSION = "0.2.0";
+  const VERSION = "0.3.0";
   const TABLE_SELECTOR =
     "#cphFuncionalidade_cphCampos_gdvLista, table[id$='gdvLista'], table[id*='gdvLista']";
 
@@ -306,12 +306,13 @@
       const match = texto.replace(/\s+/g, " ").trim().match(/^\s*(\d+)\s*-\s*(.+)$/);
       const campo = linha.querySelector("input.t-acertos");
       if (!match || !campo) return [];
+      const nome = match[2].trim();
       return [{
         chamada: Number(match[1]),
-        nome: match[2].trim(),
-        chave: normalizarNome(match[2].trim()),
+        nome,
+        chave: normalizarNome(nome),
         transferido:
-          /\((?:transferid[oa]|inativo)\)\s*$/i.test(match[2].trim()) ||
+          /\((?:transferid[oa]|inativo)\)\s*$/i.test(nome) ||
           [...linha.querySelectorAll("[data-codigosituacao]")]
             .some(el => el.getAttribute("data-codigosituacao") === "T"),
         campo,
@@ -322,26 +323,24 @@
     });
 
     const porChamada = new Map(alunosAtuais.map(a => [a.chamada, a]));
-    const ordenados = alunosAtuais.slice().sort((a, b) => a.chamada - b.chamada);
-    const indices = new Map(ordenados.map((a, i) => [a.chamada, i]));
-
+    const atribuicoes = new Map();
+    const assignments = Array.isArray(request.assignments) ? request.assignments : [];
     const resumo = {
       ok: true,
       preenchidas: 0,
       jaCorretas: 0,
       ausentes: 0,
-      transferidos: 0,
+      transferidos: alunosAtuais.filter(a => a.transferido).length,
       bloqueados: 0,
       frequenciaRevisar: 0,
       naoConferidos: 0,
+      semAssociacao: 0,
       divergenciasTransferencia: 0,
       aproximados: 0,
       pendencias: []
     };
 
-    const assignments = Array.isArray(request.assignments) ? request.assignments : [];
-
-    for (const item of assignments) {
+    assignments.forEach(item => {
       const aluno = porChamada.get(Number(item.chamada));
       if (!aluno || aluno.chave !== normalizarNome(item.nomeSIAP || "")) {
         resumo.naoConferidos++;
@@ -350,20 +349,36 @@
           nome: item.nomeSIAP || item.nome || "",
           motivo: "Estudante não corresponde mais à turma aberta"
         });
-        continue;
+        return;
       }
-
+      if (atribuicoes.has(aluno.chamada)) {
+        resumo.naoConferidos++;
+        resumo.pendencias.push({
+          chamada: aluno.chamada,
+          nome: aluno.nome,
+          motivo: "Mais de um resultado foi associado à mesma chamada"
+        });
+        return;
+      }
+      atribuicoes.set(aluno.chamada, item);
       if (item.tipoAssociacao === "APROXIMADA") resumo.aproximados++;
       if (item.divergenciaTransferencia) resumo.divergenciasTransferencia++;
+    });
 
-      if (aluno.transferido) {
-        resumo.transferidos++;
-        continue;
+    const fila = [];
+
+    alunosAtuais.forEach(aluno => {
+      if (aluno.transferido) return;
+
+      const registro = atribuicoes.get(aluno.chamada);
+      if (!registro) {
+        resumo.semAssociacao++;
+        return;
       }
 
       if (aluno.frequencia === "AUSENTE") {
         resumo.ausentes++;
-        continue;
+        return;
       }
 
       if (aluno.frequencia !== "PRESENTE") {
@@ -373,7 +388,7 @@
           nome: aluno.nome,
           motivo: "Frequência para conferir: " + aluno.frequencia
         });
-        continue;
+        return;
       }
 
       if (!aluno.liberado) {
@@ -383,36 +398,48 @@
           nome: aluno.nome,
           motivo: "Campo de acertos bloqueado no SIAP"
         });
-        continue;
+        return;
       }
 
-      const esperado = numero(item.acertos);
-      if (esperado === null || esperado < 0) {
+      const esperado = numero(registro.acertos);
+      if (esperado === null || esperado < 0 || !Number.isInteger(esperado)) {
         resumo.naoConferidos++;
         resumo.pendencias.push({
           chamada: aluno.chamada,
           nome: aluno.nome,
           motivo: "Valor de acertos inválido"
         });
-        continue;
+        return;
       }
 
       const atual = numero(aluno.campo.value);
       if (atual === esperado) {
         resumo.jaCorretas++;
-        continue;
+        return;
       }
 
-      const proximoIndice = indices.get(aluno.chamada) + 1;
-      const proximoAluno = ordenados[proximoIndice];
-      const proximoCampo = proximoAluno ? proximoAluno.campo : null;
+      fila.push({ aluno, registro, esperado });
+    });
 
-      if (atualizarCampo(aluno.campo, esperado, proximoCampo)) {
+    fila.sort((a, b) => a.aluno.chamada - b.aluno.chamada);
+
+    fila.forEach((item, index) => {
+      const proximo = fila[index + 1];
+      if (atualizarCampo(
+        item.aluno.campo,
+        item.esperado,
+        proximo?.aluno.campo || null
+      )) {
         resumo.preenchidas++;
       } else {
         resumo.bloqueados++;
+        resumo.pendencias.push({
+          chamada: item.aluno.chamada,
+          nome: item.aluno.nome,
+          motivo: "O campo não pôde ser atualizado"
+        });
       }
-    }
+    });
 
     resumo.mensagem = resumo.preenchidas + " notas preparadas. O botão SALVAR não foi acionado.";
     return resumo;
