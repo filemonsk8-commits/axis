@@ -1,12 +1,13 @@
 /* AXIS service worker — cache leve para abrir a aplicação sem conexão */
 "use strict";
 
-const CACHE = "axis-shell-v01";
+const CACHE = "axis-shell-v02";
 const CORE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./axis-icon.svg"
+  "./axis-icon.svg",
+  "./core/axis-engine.js"
 ];
 
 self.addEventListener("install", event => {
