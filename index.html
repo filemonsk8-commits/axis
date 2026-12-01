@@ -45,6 +45,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 <div id="next" class="next"><strong>Importação organizada.</strong>A lista está pronta para a próxima etapa: associação automática com a turma aberta no SIAP.</div>
 <footer>AXIS · O professor confere os dados e realiza o salvamento oficial no SIAP.<br>Os nomes importados permanecem nesta sessão e não são enviados a um servidor.</footer>
 </main>
+<script src="./core/axis-engine.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), paste=$("paste"), file=$("file"), statusBox=$("status"), results=$("results"), rows=$("rows"), count=$("count"), next=$("next");
@@ -52,25 +53,13 @@ let pasteTimer=null, installPrompt=null, lastText="";
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function say(message,type="info"){statusBox.textContent=message;statusBox.className="status show "+type}
 function clear(){rows.replaceChildren();results.classList.remove("show");next.classList.remove("show")}
-function split(line,sep){let out=[],value="",quoted=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(quoted&&line[i+1]==='"'){value+='"';i++}else quoted=!quoted}else if(c===sep&&!quoted){out.push(value.trim());value=""}else value+=c}out.push(value.trim());return out}
-function matrixFromText(text){
- const lines=String(text??"").replace(/^\uFEFF/,"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- if(!lines.length)return [];
- const md=lines.some(x=>x.includes("|")&&(x.startsWith("|")||x.split("|").length>=3));
- if(md)return lines.filter(x=>!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(x)).map(x=>split(x.replace(/^\|/,"").replace(/\|$/,""),"|"));
- let sep="\t",best=0;for(const candidate of ["\t",";",",","|"]){let score=lines.slice(0,10).reduce((s,x)=>s+Math.max(0,split(x,candidate).length-1),0);if(score>best){best=score;sep=candidate}}
- return lines.map(x=>split(x,sep));
-}
-function num(v){let m=String(v??"").trim().match(/[-+]?\d+(?:[.,]\d+)?/);if(!m)return null;let n=Number(m[0].replace(",","."));return Number.isFinite(n)?n:null}
+function matrixFromText(text){return AXISEngine.textoParaMatriz(text)}
 function getRecords(data){
- if(!data.length)return [];
- const nameRx=/estudante|aluno|aluna|nome|student|participante/,scoreRx=/acertos?|respostas?\s*corretas|respostas?\s*certas|correct\s*answers|correct\s*responses|pontuacao/;
- let header=null;
- for(let i=0;i<Math.min(data.length,12);i++){let h=data[i].map(norm),a=h.findIndex(x=>nameRx.test(x)),b=h.findIndex(x=>scoreRx.test(x));if(a>=0&&b>=0&&a!==b){header={row:i,name:a,score:b};break}}
- let start=header?header.row+1:0,nameCol=header?header.name:0,scoreCol=header?header.score:-1;
- if(scoreCol<0){let width=Math.max(...data.map(r=>r.length)),best=0;for(let c=1;c<width;c++){let vals=data.slice(start).map(r=>r[c]).filter(v=>String(v??"").trim()),valid=vals.filter(v=>num(v)!==null).length,ratio=vals.length?valid/vals.length:0;if(valid>0&&ratio>best){best=ratio;scoreCol=c}}}
- if(scoreCol<0)return [];
- return data.slice(start).map(r=>({name:String(r[nameCol]??"").trim(),score:num(r[scoreCol])})).filter(r=>r.name&&r.score!==null&&!/^(estudante|aluno|aluna|nome)$/i.test(r.name));
+ const result=AXISEngine.analisarMatriz(data);
+ if(result.error)return [];
+ return result.records
+   .filter(r=>r.acertos!==null&&r.acertos>=0)
+   .map(r=>({name:r.nome,score:r.acertos}));
 }
 function showRecords(records,source){
  clear();if(!records.length){say("Não encontrei uma lista reconhecível. Preciso identificar uma coluna de estudante e outra de acertos ou respostas corretas.","error");return}
