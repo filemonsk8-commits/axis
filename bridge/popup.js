@@ -528,6 +528,7 @@
         " · Transferidos: " + response.transferidos +
         " · Bloqueados: " + response.bloqueados +
         " · Frequência para revisar: " + response.frequenciaRevisar +
+        " · Sem associação: " + response.semAssociacao +
         " · Não conferidos: " + response.naoConferidos;
 
       setStatus(message + ". O botão SALVAR não foi acionado.", "success");
