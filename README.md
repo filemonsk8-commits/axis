@@ -61,7 +61,7 @@ Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não
 ## Instalação para teste
 
 - **Chrome / Edge / navegadores Chromium:** baixe o ZIP, extraia a pasta e carregue a pasta principal em `chrome://extensions` ou `edge://extensions`, com o modo de desenvolvedor ativado.
-- **Firefox:** carregue temporariamente em `about:debugging#/runtime/this-firefox`. Para uso permanente, será necessário assinar/distribuir a extensão pelo canal de complementos do Firefox.
+- **Firefox:** use o arquivo `manifest.firefox.json` como `manifest.json` dentro de uma cópia da pasta da extensão e carregue temporariamente em `about:debugging#/runtime/this-firefox`. Para uso permanente, será necessário assinar/distribuir a extensão pelo canal de complementos do Firefox.
 - **Safari:** a WebExtension serve como base, mas requer empacotamento como Safari Web Extension em um aplicativo Apple.
 
 O aplicativo web funciona em navegadores modernos, mas a instalação PWA e a instalação permanente da extensão dependem do suporte de cada navegador e sistema.
