@@ -134,6 +134,16 @@
     return contagens[0].total > 0 ? contagens[0].sep : null;
   }
 
+  function textoParaMatriz(texto) {
+    const linhas = String(texto ?? "").replace(/^\uFEFF/, "")
+      .split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!linhas.length) return [];
+    const sep = separadorTexto(linhas);
+    return linhas.map(l =>
+      l.includes("|") ? dividirMarkdown(l) : (sep ? dividirCSV(l, sep) : [l])
+    ).filter(c => !ehSeparador(c));
+  }
+
   function analisarColagem(texto) {
     const linhas = String(texto ?? "")
       .replace(/^\uFEFF/, "")
@@ -541,6 +551,8 @@
     colunaNome,
     colunaAcertos,
     analisarColagem,
+    textoParaMatriz,
+    analisarMatriz: analisarMatrizSimples,
     lerPlanilhaEvalBeeMatrizes,
     similaridadeNome,
     associar,
