@@ -25,6 +25,11 @@ textarea:focus{border-color:#76a2f0;box-shadow:0 0 0 3px #2563eb18}
 .file{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #cfdae7;border-radius:9px;background:#fff;color:var(--navy);font-size:11px;font-weight:750;cursor:pointer}
 #file{display:none}
 .filehint{font-size:9px;color:var(--muted);text-align:right}
+.discipline{display:none;margin-top:11px;padding:10px;border:1px solid #fcd34d;background:#fffbeb;border-radius:9px}
+.discipline.show{display:block}
+.discipline label{display:block;font-size:10px;font-weight:850;color:#854d0e;margin-bottom:6px}
+.discipline select{width:100%;border:1px solid #eabf55;border-radius:8px;padding:9px;background:#fff;color:#45320a;font-size:11px}
+.discipline-note{font-size:10px;color:#8a5a13;line-height:1.4;margin-top:6px}
 .summary{display:none;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px}
 .summary.show{display:block}
 .summary-title{font-size:11px;font-weight:850;color:var(--navy);margin-bottom:7px}
@@ -59,6 +64,12 @@ footer{padding:0 14px 13px;text-align:center;color:#8492a3;font-size:9px;line-he
 <input id="file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt">
 <span class="filehint">XLSX · XLSM · CSV · TSV · TXT</span>
 </div>
+
+<section id="disciplineWrap" class="discipline">
+<label for="disciplineSelect">A planilha contém mais de uma opção. Escolha a correspondente à disciplina aberta no SIAP.</label>
+<select id="disciplineSelect"></select>
+<div id="disciplineNote" class="discipline-note"></div>
+</section>
 
 <section id="summary" class="summary">
 <div class="summary-title">Pronto para preparar</div>
