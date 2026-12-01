@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "AXIS — Integração SIAP",
+  "version": "0.4.0",
+  "description": "Aplicativo independente para preparar o lançamento da Prova de Bloco no SIAP.",
+  "permissions": [
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://siap.educacao.go.gov.br/*"
+  ],
+  "action": {
+    "default_title": "Abrir AXIS"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://siap.educacao.go.gov.br/*"
+      ],
+      "js": [
+        "bridge/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "axis-bridge@filemonsk8-commits.github.io",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {}
+  },
+  "background": {
+    "scripts": [
+      "bridge/background.js"
+    ]
+  }
+}
