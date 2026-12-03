@@ -1,7 +1,7 @@
 /* AXIS service worker — cache leve para abrir a aplicação sem conexão */
 "use strict";
 
-const CACHE = "axis-shell-v07";
+const CACHE = "axis-shell-v08";
 const CORE = [
   "./",
   "./index.html",
