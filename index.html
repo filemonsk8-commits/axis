@@ -93,6 +93,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  <div id="readerResult" class="reader-result">
   <div class="rhead"><h2>Resultado da leitura</h2><span id="readerScore" class="count">0 acertos</span></div>
   <div id="readerSummary" class="reader-note"></div>
+  <button type="button" class="reader-btn secondary" id="readerRedo" style="display:none;margin-top:10px">AUTORIZAR NOVA LEITURA DESTE ESTUDANTE</button>
   <div class="tablewrap" style="margin-top:10px;max-height:330px"><table><thead><tr><th>Questão</th><th>Leitura</th><th>Resultado</th></tr></thead><tbody id="readerRows"></tbody></table></div>
   <div class="reader-note">A leitura é uma primeira versão experimental. Questões duvidosas precisam ser conferidas. O resultado fica nesta tela e ainda não é enviado ao SIAP nem registra presença.</div>
  </div>
@@ -146,16 +147,18 @@ const readerState={students:[],image:null,points:[[],[]],column:-1,objectUrl:nul
 const r$=id=>document.getElementById(id);
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
 function parseRoster(text){
- const names=[];
+ const names=[],seen=new Set();
  String(text||"").replace(/^\uFEFF/,"").split(/\r?\n/).forEach(line=>{
   let row=line.trim();if(!row)return;
-  let match=row.match(/^\s*(\d{1,3})\s*[-–—.)]\s*(.+?)(?:\t|$)/);
+  const match=row.match(/^\s*(\d{1,3})\s*[-–—.)]\s*(.+?)(?:\t|$)/);
+  const call=match?match[1]:"";
   if(match)row=match[2].trim();
   else row=row.split(/\t/)[0].trim();
   if(!row||/^(estudante|estudantes|aluno|alunos|nome|chamada|nº|numero)$/i.test(row))return;
   if(/^\d+$/.test(row))return;
-  const key=AXISEngine.normalizarNome(row);
-  if(key&&!names.some(x=>x.key===key))names.push({name:row,key});
+  const normalized=AXISEngine.normalizarNome(row);
+  const id=(call?call+"|":"")+normalized;
+  if(normalized&&!seen.has(id)){seen.add(id);names.push({name:row,key:id,call});}
  });
  return names;
 }
@@ -165,7 +168,7 @@ r$("loadRoster").addEventListener("click",()=>{
  readerState.students=names;
  const sel=r$("readerStudent");sel.replaceChildren();
  const p=document.createElement("option");p.value="";p.textContent="Selecione o estudante";sel.appendChild(p);
- names.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=x.name;sel.appendChild(o)});
+ names.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(o)});
  sel.disabled=false;
  readerSay(names.length+" estudantes carregados da lista copiada do SIAP. Selecione quem está com o cartão em mãos.","success");
 });
@@ -180,7 +183,7 @@ r$("readerPhoto").addEventListener("change",e=>{
   r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
   r$("readerCalibrate").textContent="INICIAR CALIBRAÇÃO";
   r$("readerResult").classList.remove("show");
-  r$("readerHelp").textContent="Na calibração, marque quatro pontos por coluna: centro da bolha A da primeira questão, centro da bolha E da primeira, centro da bolha A da última e centro da bolha E da última. Primeiro a coluna esquerda; depois a direita.";
+  r$("readerHelp").textContent="Marque quatro pontos por coluna: centro da bolha A e da bolha E na primeira linha; depois centro da bolha A e da E na última linha física da coluna (questão 20 à esquerda e 40 à direita). Primeiro a esquerda; depois a direita.";
   readerSay("Fotografia carregada. Agora calibre a posição das alternativas nas duas colunas.","info");
  };
  img.onerror=()=>readerSay("Não consegui abrir esta fotografia. Tente outra imagem.","error");
@@ -216,6 +219,16 @@ r$("readerImage").addEventListener("click",event=>{
   readerSay("Coluna esquerda calibrada. Toque novamente para iniciar a coluna direita.","success");
  }
 });
+
+r$("readerRedo").addEventListener("click",()=>{
+ const idx=r$("readerStudent").value;
+ if(idx==="")return;
+ const student=readerState.students[Number(idx)];
+ readerState.results.delete(student.key);
+ r$("readerResult").classList.remove("show");
+ r$("readerRedo").style.display="none";
+ readerSay("Nova leitura autorizada para este estudante. Fotografe novamente e confira as marcações.","info");
+});
 r$("readerRun").addEventListener("click",()=>{
  try{
   const idx=r$("readerStudent").value;
@@ -229,12 +242,12 @@ r$("readerRun").addEventListener("click",()=>{
   const first=Math.min(total,20),second=total-first;
   if(second>0&&readerState.points[1].length!==4)throw Error("Calibre a coluna direita.");
   const previous=readerState.results.get(student.key);
-  if(previous)throw Error("Este estudante já tem uma leitura nesta sessão. Para evitar duplicidade, atualize a página para reiniciar a avaliação antes de ler novamente.");
+  if(previous){r$("readerRedo").style.display="inline-flex";throw Error("Este estudante já tem uma leitura nesta sessão. Confira o resultado. Para substituir, use “Autorizar nova leitura”.");}
   const left=AXISCardReader.amostrar(readerState.image,readerState.points[0],{questoes:first,linhasColuna:20});
   const right=second?AXISCardReader.amostrar(readerState.image,readerState.points[1],{questoes:second,linhasColuna:20}):[];
   const answers=left.concat(right.map(r=>({...r,questao:r.questao+first})));
   const corrected=AXISCardReader.corrigir(answers,key);
-  readerState.results.set(student.key,corrected);
+  readerState.results.set(student.key,corrected);r$("readerRedo").style.display="none";
   r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
   r$("readerSummary").textContent=student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
   const tbody=r$("readerRows");tbody.replaceChildren();
