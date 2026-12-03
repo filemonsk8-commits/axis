@@ -14,6 +14,16 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Prévia dos estudantes identificados.
 - Manifesto PWA e service worker.
 
+### AXIS Bridge 0.5 — leitor OMR inicial
+- Nova área de leitura de cartão-resposta na aba própria do AXIS.
+- Seleção do estudante a partir da turma já identificada no SIAP; transferidos não aparecem como opções de leitura.
+- Captura por câmera em dispositivos compatíveis ou seleção de fotografia.
+- Gabarito digitado e quantidade de questões configurável.
+- Calibração geométrica por quatro pontos em cada coluna e leitura óptica inicial das alternativas A–E.
+- Sinaliza respostas em branco e marcações duplas/duvidosas; mostra a contagem de acertos.
+- Esta versão é experimental: a calibração ainda precisa ser validada com fotografias reais de cartões, iluminação e preenchimentos variados. O resultado da leitura não é enviado ao SIAP e não registra presença.
+- A integração de chamada automática ainda depende de identificar e validar os controles reais de frequência do SIAP. A nota só poderá ser preparada depois de o SIAP confirmar presença e liberar o campo.
+
 ### AXIS Bridge 0.4
 - O ícone da extensão abre o AXIS em uma aba própria, em tela completa.
 - A conexão com a turma é feita em segundo plano pela extensão; não injeta botão, painel ou interface dentro do SIAP.
@@ -52,9 +62,9 @@ Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não
 ## Arquivos principais
 
 - `index.html`: aplicativo web independente.
-- `core/axis-engine.js`: motor compartilhado de normalização, leitura, planilhas EvalBee, conversão por área e associação.
+- `core/axis-engine.js`: motor compartilhado de normalização, leitura, planilhas EvalBee, conversão por área e associação.\n- `core/card-reader.js`: núcleo inicial de leitura óptica (OMR) com calibração por imagem.
 - `manifest.json`: extensão de navegador.
-- `bridge/popup.html` e `bridge/popup.js`: interface rápida do professor.
+- `bridge/app.html` e `bridge/app.js`: interface independente do AXIS Bridge, incluindo leitor experimental de cartões.
 - `bridge/content.js`: leitura do SIAP, disciplina, frequência e preparação dos campos.
 - `manifest.webmanifest` e `sw.js`: instalação PWA e shell offline.
 
