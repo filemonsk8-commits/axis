@@ -80,6 +80,14 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
   <label for="readerKey">Gabarito (sequência de A, B, C, D e E)</label>
   <input id="readerKey" type="text" autocomplete="off" placeholder="Ex.: ABCDEABCDE..." style="width:100%;min-height:46px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px ui-monospace,monospace">
  </div>
+ <div class="reader-field" style="margin-top:12px">
+  <label for="readerSubjects">Distribuição das questões por disciplina</label>
+  <textarea id="readerSubjects" placeholder="Filosofia: 1-5&#10;Geografia: 6-20&#10;História: 21-35&#10;Sociologia: 36-40">Filosofia: 1-5
+Geografia: 6-20
+História: 21-35
+Sociologia: 36-40</textarea>
+  <p class="reader-note">Edite conforme o gabarito de cada avaliação. Cada questão deve pertencer a uma única disciplina, sem lacunas ou sobreposição.</p>
+ </div>
  <div class="reader-actions">
   <label class="file" for="readerPhoto">FOTOGRAFAR CARTÃO / ESCOLHER FOTO</label>
   <input id="readerPhoto" type="file" accept="image/*" capture="environment" style="display:none">
@@ -94,6 +102,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  <div id="readerResult" class="reader-result">
   <div class="rhead"><h2>Resultado da leitura</h2><span id="readerScore" class="count">0 acertos</span></div>
   <div id="readerSummary" class="reader-note"></div>
+  <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Disciplina</th><th>Questões</th><th>Acertos</th></tr></thead><tbody id="readerSubjectRows"></tbody></table></div>
   <button type="button" class="reader-btn secondary" id="readerRedo" style="display:none;margin-top:10px">AUTORIZAR NOVA LEITURA DESTE ESTUDANTE</button>
   <div class="tablewrap" style="margin-top:10px;max-height:330px"><table><thead><tr><th>Questão</th><th>Leitura</th><th>Resultado</th></tr></thead><tbody id="readerRows"></tbody></table></div>
   <div class="reader-note">A leitura é uma primeira versão experimental. Questões duvidosas precisam ser conferidas. O resultado fica nesta tela e ainda não é enviado ao SIAP nem registra presença.</div>
@@ -147,6 +156,23 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventLis
 const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map()};
 const r$=id=>document.getElementById(id);
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
+function parseSubjectRanges(text,total){
+ const ranges=[];
+ String(text||"").split(/\\r?\\n/).forEach(line=>{
+  const s=line.trim();if(!s)return;
+  const m=s.match(/^(.+?)\\s*[:=]\\s*(\\d+)\\s*[-–—]\\s*(\\d+)$/);
+  if(!m)throw Error("Distribuição inválida: use uma linha por disciplina, no formato “História: 1-15”.");
+  const name=m[1].trim(),start=Number(m[2]),end=Number(m[3]);
+  if(!name||start<1||end<start||end>total)throw Error("Intervalo inválido na disciplina "+name+". Confira a quantidade de questões.");
+  ranges.push({name,start,end,total:end-start+1});
+ });
+ if(!ranges.length)throw Error("Informe a distribuição das questões por disciplina.");
+ const owner=Array(total).fill(null);
+ ranges.forEach(r=>{for(let q=r.start;q<=r.end;q++){if(owner[q-1])throw Error("A questão "+q+" aparece em mais de uma disciplina.");owner[q-1]=r.name;}});
+ const missing=owner.findIndex(x=>!x);
+ if(missing>=0)throw Error("A questão "+(missing+1)+" não foi atribuída a nenhuma disciplina.");
+ return ranges;
+}
 function parseRoster(text){
  const names=[],seen=new Set();
  String(text||"").replace(/^\uFEFF/,"").split(/\r?\n/).forEach(line=>{
@@ -228,10 +254,15 @@ r$("readerRun").addEventListener("click",()=>{
   if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
   if(readerState.corners.length!==4)throw Error("Marque os quatro cantos da folha antes da leitura.");
   if(readerState.results.has(student.key)){r$("readerRedo").style.display="inline-flex";throw Error("Este estudante já tem uma leitura nesta sessão. Confira o resultado; para substituir, use “Autorizar nova leitura”.");}
+  const ranges=parseSubjectRanges(r$("readerSubjects").value,total);
   const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total});
-  const corrected=AXISCardReader.corrigir(answers,key);readerState.results.set(student.key,corrected);
+  const corrected=AXISCardReader.corrigir(answers,key);
+  corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
+  readerState.results.set(student.key,corrected);
   r$("readerRedo").style.display="none";r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
   r$("readerSummary").textContent=(student.call?"Chamada "+student.call+" · ":"")+student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
+  const subjectBody=r$("readerSubjectRows");subjectBody.replaceChildren();
+  corrected.disciplinas.forEach(d=>{const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td"),z=document.createElement("td");a.textContent=d.nome;b.textContent=d.questoes;z.textContent=d.acertos;tr.append(a,b,z);subjectBody.appendChild(tr)});
   const tbody=r$("readerRows");tbody.replaceChildren();
   corrected.itens.forEach(item=>{
    const tr=document.createElement("tr"),q=document.createElement("td"),answer=document.createElement("td"),state=document.createElement("td");
@@ -240,7 +271,7 @@ r$("readerRun").addEventListener("click",()=>{
    tr.append(q,answer,state);tbody.appendChild(tr);
   });
   r$("readerResult").classList.add("show");
-  readerSay("Leitura concluída para "+student.name+": "+corrected.acertos+" acertos. Confira as questões sinalizadas. O resultado ainda não foi enviado ao SIAP.","success");
+  readerSay("Leitura concluída para "+student.name+": "+corrected.acertos+" acertos no total, distribuídos por disciplina na tabela. Confira as questões sinalizadas. O resultado ainda não foi enviado ao SIAP.","success");
  }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error")}
 });
 
