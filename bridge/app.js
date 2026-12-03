@@ -595,9 +595,9 @@
       cardCalibration = [[], []];
       activeCalibrationColumn = -1;
       $("calibrateColumn").disabled = false;
-      $("calibrateColumn").textContent = "Calibrar coluna 1–20";
+      $("calibrateColumn").textContent = "Calibrar coluna 1";
       $("readCard").disabled = true;
-      $("calibrationHint").textContent = "Clique em “Calibrar coluna 1–20” e marque os quatro cantos da grade dessa coluna, na ordem indicada. Depois repita para 21–40.";
+      $("calibrationHint").textContent = "Clique em “Calibrar coluna 1” e marque os quatro cantos da grade dessa coluna, na ordem indicada. Depois repita para 21–40.";
       cardStatus("Imagem carregada. Faça a calibração das duas colunas para este modelo de cartão.", "info");
     };
     img.src = cardObjectUrl;
@@ -614,10 +614,10 @@
       return;
     }
     const n = cardCalibration[activeCalibrationColumn].length + 1;
-    $("calibrateColumn").textContent = "Ponto " + n + "/4 da coluna " + (activeCalibrationColumn === 0 ? "1–20" : "21–40");
+    $("calibrateColumn").textContent = "Ponto " + n + "/4 da coluna " + (activeCalibrationColumn === 0 ? "1" : "2");
     $("calibrationHint").textContent = "Clique no ponto " + n + " de 4: " +
-      ["superior esquerdo (A da primeira questão)","superior direito (E da primeira questão)","inferior esquerdo (A da última questão)","inferior direito (E da última questão)"][n-1] +
-      ". Faça isso na coluna " + (activeCalibrationColumn === 0 ? "1–20" : "21–40") + ".";
+      ["superior esquerdo (A da primeira questão da coluna)","superior direito (E da primeira questão da coluna)","inferior esquerdo (A da última questão da coluna)","inferior direito (E da última questão da coluna)"][n-1] +
+      ". Faça isso na coluna " + (activeCalibrationColumn === 0 ? "1" : "2") + ".";
     cardStatus("Aguardando clique no ponto " + n + "/4.", "info");
   });
 
@@ -629,7 +629,7 @@
     cardCalibration[activeCalibrationColumn].push(AXISCardReader.pontoImagem(event, $("cardPreview")));
     const n = cardCalibration[activeCalibrationColumn].length;
     if (n < 4) {
-      $("calibrateColumn").textContent = "Ponto " + (n+1) + "/4 da coluna " + (activeCalibrationColumn === 0 ? "1–20" : "21–40");
+      $("calibrateColumn").textContent = "Ponto " + (n+1) + "/4 da coluna " + (activeCalibrationColumn === 0 ? "1" : "2");
       $("calibrationHint").textContent = "Agora marque o ponto " + (n+1) + " de 4 conforme a orientação.";
       cardStatus("Ponto " + n + " registrado.", "info");
       return;
@@ -638,11 +638,11 @@
     if (cardCalibration[0].length === 4 && cardCalibration[1].length === 4) {
       $("readCard").disabled = false;
       $("calibrateColumn").textContent = "Calibração concluída";
-      $("calibrationHint").textContent = "Calibração concluída. Confira se o gabarito tem 40 letras e selecione o estudante antes de ler.";
+      $("calibrationHint").textContent = "Calibração concluída. Confira se a quantidade do gabarito corresponde à avaliação e selecione o estudante antes de ler.";
       cardStatus("As duas colunas foram calibradas. Pronto para leitura.", "success");
     } else {
-      $("calibrateColumn").textContent = "Calibrar coluna 21–40";
-      $("calibrationHint").textContent = "Primeira coluna concluída. Agora clique para calibrar a coluna 21–40.";
+      $("calibrateColumn").textContent = "Calibrar coluna 2";
+      $("calibrationHint").textContent = "Primeira coluna concluída. Agora clique para calibrar a coluna 2.";
       cardStatus("Primeira coluna calibrada. Continue com a segunda.", "success");
     }
   });
