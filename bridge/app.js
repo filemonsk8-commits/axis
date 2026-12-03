@@ -653,8 +653,8 @@
       if (!$("cardStudent").value || !student) throw new Error("Selecione primeiro o estudante no SIAP.");
       const key = $("answerKey").value.toUpperCase().replace(/[^ABCDE]/g, "");
       if (!key.length) throw new Error("Digite o gabarito da avaliação.");
-      if (key.length !== 40) throw new Error("Este cartão possui 40 questões no modelo calibrado. O gabarito informado contém " + key.length + ".");
-      if (cardCalibration.some(c => c.length !== 4)) throw new Error("Calibre as duas colunas antes da leitura.");
+      
+      if (cardCalibration[0].length !== 4 || (Number($("questionCount").value) > 1 && cardCalibration[1].length !== 4)) throw new Error("Calibre as colunas utilizadas antes da leitura.");
       const left = AXISCardReader.amostrar(cardImage, cardCalibration[0], { questoes:20 });
       const right = AXISCardReader.amostrar(cardImage, cardCalibration[1], { questoes:20 });
       const readings = left.concat(right.map((r,i)=>({...r,questao:r.questao+20})));
