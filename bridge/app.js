@@ -653,11 +653,15 @@
       if (!$("cardStudent").value || !student) throw new Error("Selecione primeiro o estudante no SIAP.");
       const key = $("answerKey").value.toUpperCase().replace(/[^ABCDE]/g, "");
       if (!key.length) throw new Error("Digite o gabarito da avaliação.");
-      
-      if (cardCalibration[0].length !== 4 || (Number($("questionCount").value) > 1 && cardCalibration[1].length !== 4)) throw new Error("Calibre as colunas utilizadas antes da leitura.");
-      const left = AXISCardReader.amostrar(cardImage, cardCalibration[0], { questoes:20 });
-      const right = AXISCardReader.amostrar(cardImage, cardCalibration[1], { questoes:20 });
-      const readings = left.concat(right.map((r,i)=>({...r,questao:r.questao+20})));
+      const totalQuestions = Number($("questionCount").value);
+      if (!Number.isInteger(totalQuestions) || totalQuestions < 1 || totalQuestions > 100) throw new Error("Informe uma quantidade válida entre 1 e 100.");
+      if (key.length !== totalQuestions) throw new Error("O gabarito tem " + key.length + " respostas, mas a avaliação está configurada com " + totalQuestions + " questões.");
+      const firstColumnCount = Math.ceil(totalQuestions / 2);
+      const secondColumnCount = totalQuestions - firstColumnCount;
+      if (cardCalibration[0].length !== 4 || (secondColumnCount > 0 && cardCalibration[1].length !== 4)) throw new Error("Calibre as colunas utilizadas antes da leitura.");
+      const left = AXISCardReader.amostrar(cardImage, cardCalibration[0], { questoes:firstColumnCount });
+      const right = secondColumnCount ? AXISCardReader.amostrar(cardImage, cardCalibration[1], { questoes:secondColumnCount }) : [];
+      const readings = left.concat(right.map((r,i)=>({...r,questao:r.questao+firstColumnCount})));
       const result = AXISCardReader.corrigir(readings, key);
       const duvidas = result.itens.filter(x=>x.estado!=="LIDA").map(x=>x.questao);
       const resumo = "Estudante: " + student.textContent + " · Acertos: " + result.acertos + "/" + result.total +
