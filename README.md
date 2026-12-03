@@ -8,6 +8,17 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 
 ## Versões
 
+### AXIS PWA 0.2 — leitor pelo celular
+- Leitor de cartão-resposta incluído na tela principal do aplicativo instalável.
+- Fotografia pelo seletor de câmera do celular (câmera traseira quando suportada) ou escolha de foto.
+- O professor cola a lista da turma copiada do SIAP e seleciona o estudante antes da leitura.
+- Gabarito e quantidade de questões configuráveis.
+- O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
+- Calibração manual dos quatro cantos da grade em cada coluna.
+- Correção local no navegador; resultados não são enviados a um servidor.
+- Leitura experimental: cartões precisam de enquadramento e iluminação adequados; marcações duplas/duvidosas e questões em branco são sinalizadas.
+- O leitor móvel ainda não marca presença nem envia notas ao SIAP. É necessário integrar a comunicação com a página do SIAP e confirmar a liberação do campo antes de preparar notas.
+
 ### AXIS Web 0.1
 - Aplicativo web responsivo.
 - Colagem automática e leitura de CSV/TSV/TXT.
@@ -61,7 +72,7 @@ Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não
 
 ## Arquivos principais
 
-- `index.html`: aplicativo web independente.
+- `index.html`: aplicativo web independente e leitor móvel de cartões.
 - `core/axis-engine.js`: motor compartilhado de normalização, leitura, planilhas EvalBee, conversão por área e associação.\n- `core/card-reader.js`: núcleo inicial de leitura óptica (OMR) com calibração por imagem.
 - `manifest.json`: extensão de navegador.
 - `bridge/app.html` e `bridge/app.js`: interface independente do AXIS Bridge, incluindo leitor experimental de cartões.
