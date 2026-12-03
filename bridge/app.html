@@ -63,7 +63,7 @@ footer{width:min(920px,calc(100% - 32px));margin:0 auto;padding:0 0 22px;text-al
   <div class="small">Selecione o estudante no SIAP antes de fotografar. A leitura não identifica o aluno pela imagem.</div>
   <label class="heading" for="cardStudent">Estudante selecionado</label>
   <select id="cardStudent" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff"></select>
-  <label class="heading" for="answerKey">Gabarito (uma alternativa por questão, na ordem)</label>
+  <label class="heading" for="questionCount">Quantidade de questões desta avaliação</label>\n  <input id="questionCount" type="number" min="1" max="100" value="40" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px">\n  <label class="heading" for="answerKey">Gabarito (uma alternativa por questão, na ordem)</label>
   <textarea id="answerKey" style="min-height:78px" placeholder="Ex.: ABCDEABCDE..."></textarea>
   <label class="file" for="cardPhoto">Abrir câmera / fotografar cartão</label>
   <input id="cardPhoto" type="file" accept="image/*" capture="environment" style="display:none">
