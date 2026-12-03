@@ -14,7 +14,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - O professor cola a lista da turma copiada do SIAP e seleciona o estudante antes da leitura.
 - Gabarito e quantidade de questões configuráveis.
 - O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
-- Calibração manual dos quatro cantos da grade em cada coluna.
+- Calibração manual pelos quatro cantos da folha; corrige a perspectiva antes da amostragem.\n- Modelo específico para o cartão SEDUC de 40 questões enviado: duas colunas de 20; avaliações com até 20 questões usam a coluna esquerda.
 - Correção local no navegador; resultados não são enviados a um servidor.
 - Leitura experimental: cartões precisam de enquadramento e iluminação adequados; marcações duplas/duvidosas e questões em branco são sinalizadas.
 - O leitor móvel ainda não marca presença nem envia notas ao SIAP. É necessário integrar a comunicação com a página do SIAP e confirmar a liberação do campo antes de preparar notas.
@@ -32,7 +32,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Gabarito digitado e quantidade de questões configurável.
 - Calibração geométrica por quatro pontos em cada coluna e leitura óptica inicial das alternativas A–E.
 - Sinaliza respostas em branco e marcações duplas/duvidosas; mostra a contagem de acertos.
-- Esta versão é experimental: a calibração ainda precisa ser validada com fotografias reais de cartões, iluminação e preenchimentos variados. O resultado da leitura não é enviado ao SIAP e não registra presença.
+- A lista dos alunos é carregada colando a relação da turma copiada do SIAP; a identificação do aluno é selecionada antes da leitura.\n- Esta versão é experimental: o posicionamento das bolhas e os limites de leitura precisam ser validados com fotografias reais, iluminação e preenchimentos variados. O resultado não é enviado ao SIAP e não registra presença.
 - A integração de chamada automática ainda depende de identificar e validar os controles reais de frequência do SIAP. A nota só poderá ser preparada depois de o SIAP confirmar presença e liberar o campo.
 
 ### AXIS Bridge 0.4
@@ -72,7 +72,7 @@ Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não
 
 ## Arquivos principais
 
-- `index.html`: aplicativo web independente e leitor móvel de cartões.
+- `index.html`: aplicativo web independente e leitor móvel de cartões.\n- `core/card-reader.js`: leitor OMR com calibração genérica e modelo específico de 40 questões SEDUC.
 - `core/axis-engine.js`: motor compartilhado de normalização, leitura, planilhas EvalBee, conversão por área e associação.\n- `core/card-reader.js`: núcleo inicial de leitura óptica (OMR) com calibração por imagem.
 - `manifest.json`: extensão de navegador.
 - `bridge/app.html` e `bridge/app.js`: interface independente do AXIS Bridge, incluindo leitor experimental de cartões.
