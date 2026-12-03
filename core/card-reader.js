@@ -159,5 +159,5 @@
     return {total:chave.length,acertos,emBranco,duvidosas,itens};
   }
 
-  window.AXISCardReader = { pontoImagem, amostrar, corrigir };
+  window.AXISCardReader = { pontoImagem, amostrar, amostrarModelo40, corrigir };
 })();
