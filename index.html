@@ -39,7 +39,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 .reader-btn:disabled{opacity:.45;cursor:not-allowed}
 .reader-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .reader-photo{display:none;max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#f8fafc}
-.reader-photo-wrap{display:none;position:relative;margin-top:12px;overflow:hidden;border-radius:10px;background:#f8fafc;text-align:center}
+.reader-photo-wrap{display:none;position:relative;width:fit-content;max-width:100%;margin:12px auto 0;overflow:hidden;border-radius:10px;background:#f8fafc;text-align:center}
 .reader-photo-wrap.show{display:block}
 .reader-pin{position:absolute;width:13px;height:13px;border:2px solid white;border-radius:50%;background:#ef4444;box-shadow:0 1px 5px #0008;transform:translate(-50%,-50%);pointer-events:none}
 .reader-result{display:none;margin-top:14px}
@@ -73,7 +73,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerStudent">Estudante selecionado</label><select id="readerStudent" disabled><option value="">Carregue a lista da turma</option></select></div>
-  <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="100" value="40"></div>
+  <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="40" value="40"></div>
  </div>
  <div class="reader-field" style="margin-top:12px">
   <label for="readerKey">Gabarito (sequência de A, B, C, D e E)</label>
@@ -176,7 +176,7 @@ r$("readerPhoto").addEventListener("change",e=>{
  const img=r$("readerImage");
  img.onload=()=>{
   readerState.image=img;readerState.points=[[],[]];readerState.column=-1;
-  r$("readerPhotoWrap").classList.add("show");img.style.display="inline-block";
+  r$("readerPhotoWrap").classList.add("show");img.style.display="block";
   r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
   r$("readerCalibrate").textContent="INICIAR CALIBRAÇÃO";
   r$("readerResult").classList.remove("show");
@@ -222,15 +222,15 @@ r$("readerRun").addEventListener("click",()=>{
   const student=readerState.students[Number(idx)];
   const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"");
   const total=Number(r$("readerCount").value);
-  if(!Number.isInteger(total)||total<1||total>100)throw Error("Informe uma quantidade de questões entre 1 e 100.");
+  if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo de cartão comporta de 1 a 40 questões. Outros modelos serão configurados separadamente.");
   if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
   if(readerState.points[0].length!==4)throw Error("Calibre a coluna esquerda.");
-  const first=Math.ceil(total/2),second=total-first;
+  const first=Math.min(total,20),second=total-first;
   if(second>0&&readerState.points[1].length!==4)throw Error("Calibre a coluna direita.");
   const previous=readerState.results.get(student.key);
   if(previous)throw Error("Este estudante já tem uma leitura nesta sessão. Para evitar duplicidade, atualize a página para reiniciar a avaliação antes de ler novamente.");
-  const left=AXISCardReader.amostrar(readerState.image,readerState.points[0],{questoes:first});
-  const right=second?AXISCardReader.amostrar(readerState.image,readerState.points[1],{questoes:second}):[];
+  const left=AXISCardReader.amostrar(readerState.image,readerState.points[0],{questoes:first,linhasColuna:20});
+  const right=second?AXISCardReader.amostrar(readerState.image,readerState.points[1],{questoes:second,linhasColuna:20}):[];
   const answers=left.concat(right.map(r=>({...r,questao:r.questao+first})));
   const corrected=AXISCardReader.corrigir(answers,key);
   readerState.results.set(student.key,corrected);
