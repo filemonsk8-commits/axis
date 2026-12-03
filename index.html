@@ -158,9 +158,9 @@ const r$=id=>document.getElementById(id);
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
 function parseSubjectRanges(text,total){
  const ranges=[];
- String(text||"").split(/\\r?\\n/).forEach(line=>{
+ String(text||"").split(/\r?\n/).forEach(line=>{
   const s=line.trim();if(!s)return;
-  const m=s.match(/^(.+?)\\s*[:=]\\s*(\\d+)\\s*[-–—]\\s*(\\d+)$/);
+  const m=s.match(/^(.+?)\s*[:=]\s*(\d+)\s*[-–—]\s*(\d+)$/);
   if(!m)throw Error("Distribuição inválida: use uma linha por disciplina, no formato “História: 1-15”.");
   const name=m[1].trim(),start=Number(m[2]),end=Number(m[3]);
   if(!name||start<1||end<start||end>total)throw Error("Intervalo inválido na disciplina "+name+". Confira a quantidade de questões.");
