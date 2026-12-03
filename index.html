@@ -28,12 +28,76 @@ textarea:focus{border-color:#79a6f5;box-shadow:0 0 0 3px #2563eb19}
 .next{display:none;margin-top:14px;padding:13px 15px;background:#f7fbff;border:1px solid #dbeafe;border-radius:11px;color:#47617e;font-size:12px;line-height:1.55}.next.show{display:block}.next strong{display:block;color:var(--navy);margin-bottom:3px}
 footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-height:1.6}
 @media(max-width:600px){main{margin-top:24px}.top{min-height:66px}.logo{font-size:21px}textarea{min-height:170px}.actions{align-items:stretch}.file{text-align:center}.formats{text-align:center;width:100%}}
+
+.reader-card{margin-top:18px}
+.reader-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reader-field label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin:0 0 6px}
+.reader-field input,.reader-field select{width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui}
+.reader-field textarea{min-height:100px}
+.reader-btn{border:0;border-radius:10px;background:var(--navy);color:#fff;padding:12px 14px;font-size:13px;font-weight:800;cursor:pointer}
+.reader-btn.secondary{background:#eaf1fb;color:var(--navy);border:1px solid #d5e1f0}
+.reader-btn:disabled{opacity:.45;cursor:not-allowed}
+.reader-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.reader-photo{display:none;max-width:100%;max-height:65vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#f8fafc}
+.reader-photo-wrap{display:none;position:relative;margin-top:12px;overflow:hidden;border-radius:10px;background:#f8fafc;text-align:center}
+.reader-photo-wrap.show{display:block}
+.reader-pin{position:absolute;width:13px;height:13px;border:2px solid white;border-radius:50%;background:#ef4444;box-shadow:0 1px 5px #0008;transform:translate(-50%,-50%);pointer-events:none}
+.reader-result{display:none;margin-top:14px}
+.reader-result.show{display:block}
+.reader-result table{font-size:12px}
+.reader-result .state{font-size:11px;color:var(--muted)}
+.reader-note{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:600px){
+ main{width:calc(100% - 20px);margin:18px auto 35px}
+ .card{padding:15px;border-radius:14px}
+ .reader-grid{grid-template-columns:1fr}
+ .reader-actions{display:grid;grid-template-columns:1fr}
+ .reader-btn,.file{min-height:46px;text-align:center;display:flex;align-items:center;justify-content:center}
+ .reader-photo{max-height:55vh}
+}
+
 </style>
 </head>
 <body>
 <header class="top"><div class="brand"><img src="./axis-icon.svg" alt=""><div><div class="logo">AXIS</div><div class="sub">ASSISTENTE DE LANÇAMENTO</div></div></div><button id="install" class="install">Instalar AXIS</button></header>
 <main>
 <section><div class="eyebrow">Central de lançamento</div><h1>Lançamento de notas</h1><p class="intro">Cole os resultados ou importe a planilha. O AXIS organiza estudantes e acertos automaticamente.</p></section>
+
+<section class="card reader-card" id="mobileReader">
+ <div class="head"><h2>Leitura do cartão pelo celular</h2><span class="tag">CÂMERA DO CELULAR</span></div>
+ <p class="help">Use o celular para fotografar o cartão-resposta. Primeiro carregue a lista da turma copiada do SIAP, selecione o estudante e informe o gabarito desta avaliação.</p>
+ <div class="reader-field">
+  <label for="rosterText">Lista de estudantes da turma (copie do SIAP e cole aqui)</label>
+  <textarea id="rosterText" style="min-height:92px" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
+  <div class="reader-actions"><button type="button" class="reader-btn secondary" id="loadRoster">CARREGAR LISTA DA TURMA</button></div>
+ </div>
+ <div class="reader-grid" style="margin-top:13px">
+  <div class="reader-field"><label for="readerStudent">Estudante selecionado</label><select id="readerStudent" disabled><option value="">Carregue a lista da turma</option></select></div>
+  <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="100" value="40"></div>
+ </div>
+ <div class="reader-field" style="margin-top:12px">
+  <label for="readerKey">Gabarito (sequência de A, B, C, D e E)</label>
+  <input id="readerKey" type="text" autocomplete="off" placeholder="Ex.: ABCDEABCDE..." style="width:100%;min-height:46px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px ui-monospace,monospace">
+ </div>
+ <div class="reader-actions">
+  <label class="file" for="readerPhoto">FOTOGRAFAR CARTÃO / ESCOLHER FOTO</label>
+  <input id="readerPhoto" type="file" accept="image/*" capture="environment" style="display:none">
+ </div>
+ <div id="readerPhotoWrap" class="reader-photo-wrap"><img id="readerImage" class="reader-photo" alt="Fotografia do cartão-resposta"></div>
+ <div id="readerHelp" class="reader-note">Dica: apoie o cartão em uma superfície plana, enquadre a folha inteira e evite sombras. O navegador poderá abrir a câmera traseira ou permitir escolher uma foto.</div>
+ <div class="reader-actions">
+  <button type="button" class="reader-btn secondary" id="readerCalibrate" disabled>INICIAR CALIBRAÇÃO</button>
+  <button type="button" class="reader-btn" id="readerRun" disabled>LER E CORRIGIR CARTÃO</button>
+ </div>
+ <div id="readerStatus" class="status" role="status" aria-live="polite"></div>
+ <div id="readerResult" class="reader-result">
+  <div class="rhead"><h2>Resultado da leitura</h2><span id="readerScore" class="count">0 acertos</span></div>
+  <div id="readerSummary" class="reader-note"></div>
+  <div class="tablewrap" style="margin-top:10px;max-height:330px"><table><thead><tr><th>Questão</th><th>Leitura</th><th>Resultado</th></tr></thead><tbody id="readerRows"></tbody></table></div>
+  <div class="reader-note">A leitura é uma primeira versão experimental. Questões duvidosas precisam ser conferidas. O resultado fica nesta tela e ainda não é enviado ao SIAP nem registra presença.</div>
+ </div>
+</section>
+
 <section class="card">
 <div class="head"><h2>Resultados da avaliação</h2><span class="tag">IMPORTAÇÃO DIRETA</span></div>
 <p class="help">Cole a tabela do EvalBee, Excel ou outro sistema. A leitura começa automaticamente, sem botão de confirmação.</p>
@@ -46,6 +110,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 <footer>AXIS · O professor confere os dados e realiza o salvamento oficial no SIAP.<br>Os nomes importados permanecem nesta sessão e não são enviados a um servidor.</footer>
 </main>
 <script src="./core/axis-engine.js"></script>
+<script src="./core/card-reader.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), paste=$("paste"), file=$("file"), statusBox=$("status"), results=$("results"), rows=$("rows"), count=$("count"), next=$("next");
@@ -75,6 +140,115 @@ paste.addEventListener("dragover",e=>e.preventDefault());paste.addEventListener(
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").style.display="block"});
 $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").style.display="none"});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("AXIS offline:",e)));
+
+/* Leitor móvel de cartões: processa a foto localmente no navegador. */
+const readerState={students:[],image:null,points:[[],[]],column:-1,objectUrl:null,results:new Map()};
+const r$=id=>document.getElementById(id);
+function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
+function parseRoster(text){
+ const names=[];
+ String(text||"").replace(/^\uFEFF/,"").split(/\r?\n/).forEach(line=>{
+  let row=line.trim();if(!row)return;
+  let match=row.match(/^\s*(\d{1,3})\s*[-–—.)]\s*(.+?)(?:\t|$)/);
+  if(match)row=match[2].trim();
+  else row=row.split(/\t/)[0].trim();
+  if(!row||/^(estudante|estudantes|aluno|alunos|nome|chamada|nº|numero)$/i.test(row))return;
+  if(/^\d+$/.test(row))return;
+  const key=AXISEngine.normalizarNome(row);
+  if(key&&!names.some(x=>x.key===key))names.push({name:row,key});
+ });
+ return names;
+}
+r$("loadRoster").addEventListener("click",()=>{
+ const names=parseRoster(r$("rosterText").value);
+ if(!names.length){readerSay("Não identifiquei nomes. Cole a coluna dos estudantes ou linhas no formato “1 - Nome”.","error");return}
+ readerState.students=names;
+ const sel=r$("readerStudent");sel.replaceChildren();
+ const p=document.createElement("option");p.value="";p.textContent="Selecione o estudante";sel.appendChild(p);
+ names.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=x.name;sel.appendChild(o)});
+ sel.disabled=false;
+ readerSay(names.length+" estudantes carregados da lista copiada do SIAP. Selecione quem está com o cartão em mãos.","success");
+});
+r$("readerPhoto").addEventListener("change",e=>{
+ const photo=e.target.files?.[0];if(!photo)return;
+ if(readerState.objectUrl)URL.revokeObjectURL(readerState.objectUrl);
+ readerState.objectUrl=URL.createObjectURL(photo);
+ const img=r$("readerImage");
+ img.onload=()=>{
+  readerState.image=img;readerState.points=[[],[]];readerState.column=-1;
+  r$("readerPhotoWrap").classList.add("show");img.style.display="inline-block";
+  r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
+  r$("readerCalibrate").textContent="INICIAR CALIBRAÇÃO";
+  r$("readerResult").classList.remove("show");
+  r$("readerHelp").textContent="Na calibração, marque quatro pontos por coluna: centro da bolha A da primeira questão, centro da bolha E da primeira, centro da bolha A da última e centro da bolha E da última. Primeiro a coluna esquerda; depois a direita.";
+  readerSay("Fotografia carregada. Agora calibre a posição das alternativas nas duas colunas.","info");
+ };
+ img.onerror=()=>readerSay("Não consegui abrir esta fotografia. Tente outra imagem.","error");
+ img.src=readerState.objectUrl;
+});
+r$("readerCalibrate").addEventListener("click",()=>{
+ if(!readerState.image)return;
+ if(readerState.points[0].length<4)readerState.column=0;
+ else if(readerState.points[1].length<4)readerState.column=1;
+ else {r$("readerRun").disabled=false;readerSay("Calibração pronta. Você já pode ler o cartão.","success");return}
+ const n=readerState.points[readerState.column].length+1;
+ r$("readerCalibrate").textContent="MARCAR PONTO "+n+"/4 · COLUNA "+(readerState.column+1);
+ readerSay("Toque no ponto "+n+" de 4 da coluna "+(readerState.column===0?"esquerda":"direita")+".","info");
+});
+r$("readerImage").addEventListener("click",event=>{
+ if(readerState.column<0)return;
+ const list=readerState.points[readerState.column];
+ if(list.length>=4)return;
+ const point=AXISCardReader.pontoImagem(event,r$("readerImage"));list.push(point);
+ const marker=document.createElement("span");marker.className="reader-pin";
+ marker.style.left=(point.x*100)+"%";marker.style.top=(point.y*100)+"%";r$("readerPhotoWrap").appendChild(marker);
+ if(list.length<4){
+  r$("readerCalibrate").textContent="MARCAR PONTO "+(list.length+1)+"/4 · COLUNA "+(readerState.column+1);
+  readerSay("Ponto "+list.length+" registrado. Marque o próximo.","info");return;
+ }
+ readerState.column=-1;
+ if(readerState.points[1].length===4){
+  r$("readerRun").disabled=false;r$("readerCalibrate").textContent="CALIBRAÇÃO CONCLUÍDA";
+  readerSay("As duas colunas estão calibradas. Confira o estudante, a quantidade e o gabarito.","success");
+ }else{
+  r$("readerCalibrate").textContent="CALIBRAR COLUNA DIREITA";
+  readerSay("Coluna esquerda calibrada. Toque novamente para iniciar a coluna direita.","success");
+ }
+});
+r$("readerRun").addEventListener("click",()=>{
+ try{
+  const idx=r$("readerStudent").value;
+  if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
+  const student=readerState.students[Number(idx)];
+  const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"");
+  const total=Number(r$("readerCount").value);
+  if(!Number.isInteger(total)||total<1||total>100)throw Error("Informe uma quantidade de questões entre 1 e 100.");
+  if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
+  if(readerState.points[0].length!==4)throw Error("Calibre a coluna esquerda.");
+  const first=Math.ceil(total/2),second=total-first;
+  if(second>0&&readerState.points[1].length!==4)throw Error("Calibre a coluna direita.");
+  const previous=readerState.results.get(student.key);
+  if(previous)throw Error("Este estudante já tem uma leitura nesta sessão. Para evitar duplicidade, atualize a página para reiniciar a avaliação antes de ler novamente.");
+  const left=AXISCardReader.amostrar(readerState.image,readerState.points[0],{questoes:first});
+  const right=second?AXISCardReader.amostrar(readerState.image,readerState.points[1],{questoes:second}):[];
+  const answers=left.concat(right.map(r=>({...r,questao:r.questao+first})));
+  const corrected=AXISCardReader.corrigir(answers,key);
+  readerState.results.set(student.key,corrected);
+  r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
+  r$("readerSummary").textContent=student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
+  const tbody=r$("readerRows");tbody.replaceChildren();
+  corrected.itens.forEach(item=>{
+   const tr=document.createElement("tr"),q=document.createElement("td"),a=document.createElement("td"),state=document.createElement("td");
+   q.textContent=String(item.questao).padStart(2,"0");
+   a.textContent=item.resposta||"—";
+   state.textContent=item.estado==="LIDA"?(item.correta?"Correta":"Incorreta"):item.estado==="EM_BRANCO"?"Em branco":"Conferir marcação";
+   tr.append(q,a,state);tbody.appendChild(tr);
+  });
+  r$("readerResult").classList.add("show");
+  readerSay("Leitura concluída para "+student.name+". "+corrected.acertos+" acertos. Confira as questões sinalizadas; nenhum dado foi enviado ao SIAP.","success");
+ }catch(err){readerSay(err.message||"Falha ao ler o cartão.","error")}
+});
+
 console.info("AXIS 0.1 iniciado.");
 </script>
 </body></html>
