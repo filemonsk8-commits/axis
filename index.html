@@ -142,8 +142,8 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installProm
 $("install").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("install").style.display="none"});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("AXIS offline:",e)));
 
-/* Leitor móvel de cartões: processa a foto localmente no navegador. */
-const readerState={students:[],image:null,points:[[],[]],column:-1,objectUrl:null,results:new Map()};
+/* Leitor móvel AXIS — cartão SEDUC de 40 questões, calibrado pelos cantos da folha. */
+const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map()};
 const r$=id=>document.getElementById(id);
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
 function parseRoster(text){
@@ -152,115 +152,94 @@ function parseRoster(text){
   let row=line.trim();if(!row)return;
   const match=row.match(/^\s*(\d{1,3})\s*[-–—.)]\s*(.+?)(?:\t|$)/);
   const call=match?match[1]:"";
-  if(match)row=match[2].trim();
-  else row=row.split(/\t/)[0].trim();
-  if(!row||/^(estudante|estudantes|aluno|alunos|nome|chamada|nº|numero)$/i.test(row))return;
-  if(/^\d+$/.test(row))return;
-  const normalized=AXISEngine.normalizarNome(row);
-  const id=(call?call+"|":"")+normalized;
+  if(match)row=match[2].trim();else row=row.split(/\t/)[0].trim();
+  if(!row||/^(estudante|estudantes|aluno|alunos|nome|chamada|nº|numero)$/i.test(row)||/^\d+$/.test(row))return;
+  const normalized=AXISEngine.normalizarNome(row),id=(call?call+"|":"")+normalized;
   if(normalized&&!seen.has(id)){seen.add(id);names.push({name:row,key:id,call});}
  });
  return names;
 }
 r$("loadRoster").addEventListener("click",()=>{
  const names=parseRoster(r$("rosterText").value);
- if(!names.length){readerSay("Não identifiquei nomes. Cole a coluna dos estudantes ou linhas no formato “1 - Nome”.","error");return}
+ if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes copiada do SIAP ou linhas no formato “1 - Nome”.","error");return}
  readerState.students=names;
  const sel=r$("readerStudent");sel.replaceChildren();
- const p=document.createElement("option");p.value="";p.textContent="Selecione o estudante";sel.appendChild(p);
- names.forEach((x,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(o)});
+ const prompt=document.createElement("option");prompt.value="";prompt.textContent="Selecione o estudante";sel.appendChild(prompt);
+ names.forEach((x,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(option)});
  sel.disabled=false;
- readerSay(names.length+" estudantes carregados da lista copiada do SIAP. Selecione quem está com o cartão em mãos.","success");
+ readerSay(names.length+" estudantes carregados. Selecione o estudante cujo cartão será lido.","success");
 });
-r$("readerPhoto").addEventListener("change",e=>{
- const photo=e.target.files?.[0];if(!photo)return;
+r$("readerPhoto").addEventListener("change",event=>{
+ const photo=event.target.files?.[0];if(!photo)return;
  if(readerState.objectUrl)URL.revokeObjectURL(readerState.objectUrl);
  readerState.objectUrl=URL.createObjectURL(photo);
  const img=r$("readerImage");
  img.onload=()=>{
-  readerState.image=img;readerState.points=[[],[]];readerState.column=-1;
+  readerState.image=img;readerState.corners=[];readerState.calibrating=false;
   r$("readerPhotoWrap").classList.add("show");img.style.display="block";
+  r$("readerPhotoWrap").querySelectorAll(".reader-pin").forEach(x=>x.remove());
   r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
-  r$("readerCalibrate").textContent="INICIAR CALIBRAÇÃO";
-  r$("readerResult").classList.remove("show");
-  r$("readerHelp").textContent="Marque quatro pontos por coluna: centro da bolha A e da bolha E na primeira linha; depois centro da bolha A e da E na última linha física da coluna (questão 20 à esquerda e 40 à direita). Primeiro a esquerda; depois a direita.";
-  readerSay("Fotografia carregada. Agora calibre a posição das alternativas nas duas colunas.","info");
+  r$("readerCalibrate").textContent="MARCAR OS 4 CANTOS DA FOLHA";
+  r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
+  readerSay("Foto carregada. Marque os quatro cantos da folha para corrigir a perspectiva e localizar as bolhas automaticamente.","info");
  };
  img.onerror=()=>readerSay("Não consegui abrir esta fotografia. Tente outra imagem.","error");
  img.src=readerState.objectUrl;
 });
 r$("readerCalibrate").addEventListener("click",()=>{
  if(!readerState.image)return;
- const totalConfigured=Number(r$("readerCount").value);
- if(readerState.points[0].length<4)readerState.column=0;
- else if(totalConfigured>20&&readerState.points[1].length<4)readerState.column=1;
- else {r$("readerRun").disabled=false;readerSay("Calibração pronta. Você já pode ler o cartão.","success");return}
- const n=readerState.points[readerState.column].length+1;
- r$("readerCalibrate").textContent="MARCAR PONTO "+n+"/4 · COLUNA "+(readerState.column+1);
- readerSay("Toque no ponto "+n+" de 4 da coluna "+(readerState.column===0?"esquerda":"direita")+".","info");
+ if(readerState.corners.length===4){r$("readerRun").disabled=false;readerSay("Folha calibrada. Confira o gabarito e faça a leitura.","success");return}
+ readerState.calibrating=true;
+ const n=readerState.corners.length+1;
+ r$("readerCalibrate").textContent="MARQUE O CANTO "+n+"/4";
+ const labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
+ readerSay("Toque no canto "+labels[n-1]+" da folha.","info");
 });
 r$("readerImage").addEventListener("click",event=>{
- if(readerState.column<0)return;
- const list=readerState.points[readerState.column];
- if(list.length>=4)return;
- const point=AXISCardReader.pontoImagem(event,r$("readerImage"));list.push(point);
+ if(!readerState.calibrating||readerState.corners.length>=4)return;
+ const point=AXISCardReader.pontoImagem(event,r$("readerImage"));readerState.corners.push(point);
  const marker=document.createElement("span");marker.className="reader-pin";
  marker.style.left=(point.x*100)+"%";marker.style.top=(point.y*100)+"%";r$("readerPhotoWrap").appendChild(marker);
- if(list.length<4){
-  r$("readerCalibrate").textContent="MARCAR PONTO "+(list.length+1)+"/4 · COLUNA "+(readerState.column+1);
-  readerSay("Ponto "+list.length+" registrado. Marque o próximo.","info");return;
- }
- readerState.column=-1;
- if(readerState.points[1].length===4 || Number(r$("readerCount").value)<=20){
-  r$("readerRun").disabled=false;r$("readerCalibrate").textContent="CALIBRAÇÃO CONCLUÍDA";
-  readerSay(Number(r$("readerCount").value)<=20?"A coluna necessária está calibrada. Confira estudante, quantidade e gabarito.":"As duas colunas estão calibradas. Confira estudante, quantidade e gabarito.","success");
+ const n=readerState.corners.length;
+ if(n<4){
+  r$("readerCalibrate").textContent="MARQUE O CANTO "+(n+1)+"/4";
+  const labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
+  readerSay("Canto "+n+" registrado. Agora marque o canto "+labels[n]+".","info");
  }else{
-  r$("readerCalibrate").textContent="CALIBRAR COLUNA DIREITA";
-  readerSay("Coluna esquerda calibrada. Toque novamente para iniciar a coluna direita.","success");
+  readerState.calibrating=false;r$("readerCalibrate").textContent="FOLHA CALIBRADA";
+  r$("readerRun").disabled=false;
+  readerSay("Os quatro cantos foram marcados. A leitura usará o modelo do cartão SEDUC enviado.","success");
  }
 });
-
 r$("readerRedo").addEventListener("click",()=>{
- const idx=r$("readerStudent").value;
- if(idx==="")return;
- const student=readerState.students[Number(idx)];
- readerState.results.delete(student.key);
- r$("readerResult").classList.remove("show");
- r$("readerRedo").style.display="none";
+ const idx=r$("readerStudent").value;if(idx==="")return;
+ const student=readerState.students[Number(idx)];readerState.results.delete(student.key);
+ r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
  readerSay("Nova leitura autorizada para este estudante. Fotografe novamente e confira as marcações.","info");
 });
 r$("readerRun").addEventListener("click",()=>{
  try{
-  const idx=r$("readerStudent").value;
-  if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
+  const idx=r$("readerStudent").value;if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
   const student=readerState.students[Number(idx)];
-  const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"");
-  const total=Number(r$("readerCount").value);
-  if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo de cartão comporta de 1 a 40 questões. Outros modelos serão configurados separadamente.");
+  const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
+  if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo comporta de 1 a 40 questões.");
   if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
-  if(readerState.points[0].length!==4)throw Error("Calibre a coluna esquerda.");
-  const first=Math.min(total,20),second=total-first;
-  if(second>0&&readerState.points[1].length!==4)throw Error("Calibre a coluna direita.");
-  const previous=readerState.results.get(student.key);
-  if(previous){r$("readerRedo").style.display="inline-flex";throw Error("Este estudante já tem uma leitura nesta sessão. Confira o resultado. Para substituir, use “Autorizar nova leitura”.");}
-  const left=AXISCardReader.amostrar(readerState.image,readerState.points[0],{questoes:first,linhasColuna:20});
-  const right=second?AXISCardReader.amostrar(readerState.image,readerState.points[1],{questoes:second,linhasColuna:20}):[];
-  const answers=left.concat(right.map(r=>({...r,questao:r.questao+first})));
-  const corrected=AXISCardReader.corrigir(answers,key);
-  readerState.results.set(student.key,corrected);r$("readerRedo").style.display="none";
-  r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
-  r$("readerSummary").textContent=student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
+  if(readerState.corners.length!==4)throw Error("Marque os quatro cantos da folha antes da leitura.");
+  if(readerState.results.has(student.key)){r$("readerRedo").style.display="inline-flex";throw Error("Este estudante já tem uma leitura nesta sessão. Confira o resultado; para substituir, use “Autorizar nova leitura”.");}
+  const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total});
+  const corrected=AXISCardReader.corrigir(answers,key);readerState.results.set(student.key,corrected);
+  r$("readerRedo").style.display="none";r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
+  r$("readerSummary").textContent=(student.call?"Chamada "+student.call+" · ":"")+student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
   const tbody=r$("readerRows");tbody.replaceChildren();
   corrected.itens.forEach(item=>{
-   const tr=document.createElement("tr"),q=document.createElement("td"),a=document.createElement("td"),state=document.createElement("td");
-   q.textContent=String(item.questao).padStart(2,"0");
-   a.textContent=item.resposta||"—";
+   const tr=document.createElement("tr"),q=document.createElement("td"),answer=document.createElement("td"),state=document.createElement("td");
+   q.textContent=String(item.questao).padStart(2,"0");answer.textContent=item.resposta||"—";
    state.textContent=item.estado==="LIDA"?(item.correta?"Correta":"Incorreta"):item.estado==="EM_BRANCO"?"Em branco":"Conferir marcação";
-   tr.append(q,a,state);tbody.appendChild(tr);
+   tr.append(q,answer,state);tbody.appendChild(tr);
   });
   r$("readerResult").classList.add("show");
-  readerSay("Leitura concluída para "+student.name+". "+corrected.acertos+" acertos. Confira as questões sinalizadas; nenhum dado foi enviado ao SIAP.","success");
- }catch(err){readerSay(err.message||"Falha ao ler o cartão.","error")}
+  readerSay("Leitura concluída para "+student.name+": "+corrected.acertos+" acertos. Confira as questões sinalizadas. O resultado ainda não foi enviado ao SIAP.","success");
+ }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error")}
 });
 
 console.info("AXIS 0.1 iniciado.");
