@@ -84,7 +84,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
   <input id="readerPhoto" type="file" accept="image/*" capture="environment" style="display:none">
  </div>
  <div id="readerPhotoWrap" class="reader-photo-wrap"><img id="readerImage" class="reader-photo" alt="Fotografia do cartão-resposta"></div>
- <div id="readerHelp" class="reader-note">Dica: apoie o cartão em uma superfície plana, enquadre a folha inteira e evite sombras. O navegador poderá abrir a câmera traseira ou permitir escolher uma foto.</div>
+ <div id="readerHelp" class="reader-note">Enquadre a folha inteira na vertical, em uma superfície plana e com boa iluminação. Depois marque os quatro cantos da folha na foto.</div>
  <div class="reader-actions">
   <button type="button" class="reader-btn secondary" id="readerCalibrate" disabled>INICIAR CALIBRAÇÃO</button>
   <button type="button" class="reader-btn" id="readerRun" disabled>LER E CORRIGIR CARTÃO</button>
@@ -181,6 +181,7 @@ r$("readerPhoto").addEventListener("change",event=>{
   r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
   r$("readerCalibrate").textContent="MARCAR OS 4 CANTOS DA FOLHA";
   r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
+  r$("readerHelp").textContent="Toque nos quatro cantos da folha na ordem indicada. Use a borda do papel, não a borda da imagem. Mantenha a folha inteira visível e na vertical.";
   readerSay("Foto carregada. Marque os quatro cantos da folha para corrigir a perspectiva e localizar as bolhas automaticamente.","info");
  };
  img.onerror=()=>readerSay("Não consegui abrir esta fotografia. Tente outra imagem.","error");
