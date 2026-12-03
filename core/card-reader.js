@@ -95,11 +95,11 @@
     const limiar = opcoes.limiar ?? 0.22;
     const raio = opcoes.raio ?? 0.0065;
     const xs = [
-      0.221, 0.259, 0.297, 0.335, 0.372,
-      0.570, 0.609, 0.648, 0.687, 0.727
+      0.2299, 0.2668, 0.3035, 0.3391, 0.3761,
+      0.5679, 0.6045, 0.6419, 0.6784, 0.7144
     ];
-    const yInicial = 0.427;
-    const passoY = 0.02537;
+    const yInicial = 0.4253;
+    const passoY = 0.02498;
 
     function mapa(u, v) {
       const [tl, tr, bl, br] = cantos;
