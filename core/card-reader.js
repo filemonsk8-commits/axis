@@ -21,6 +21,7 @@
     ctx.drawImage(img, 0, 0);
     const dados = ctx.getImageData(0, 0, largura, altura).data;
     const questoes = opcoes.questoes || 20;
+    const linhasColuna = opcoes.linhasColuna || questoes;
     const alternativas = opcoes.alternativas || 5;
     const raio = opcoes.raio || 0.012;
     const limiar = opcoes.limiar ?? 0.22;
@@ -54,7 +55,7 @@
       for (let a=0; a<alternativas; a++) {
         valores.push(densidade(interpola(
           alternativas === 1 ? 0 : a/(alternativas-1),
-          questoes === 1 ? 0 : q/(questoes-1)
+          linhasColuna === 1 ? 0 : q/(linhasColuna-1)
         )));
       }
       const ordenados = [...valores].sort((a,b)=>b-a);
