@@ -207,9 +207,9 @@ r$("readerImage").addEventListener("click",event=>{
   readerSay("Ponto "+list.length+" registrado. Marque o próximo.","info");return;
  }
  readerState.column=-1;
- if(readerState.points[1].length===4){
+ if(readerState.points[1].length===4 || Number(r$("readerCount").value)<=20){
   r$("readerRun").disabled=false;r$("readerCalibrate").textContent="CALIBRAÇÃO CONCLUÍDA";
-  readerSay("As duas colunas estão calibradas. Confira o estudante, a quantidade e o gabarito.","success");
+  readerSay(Number(r$("readerCount").value)<=20?"A coluna necessária está calibrada. Confira estudante, quantidade e gabarito.":"As duas colunas estão calibradas. Confira estudante, quantidade e gabarito.","success");
  }else{
   r$("readerCalibrate").textContent="CALIBRAR COLUNA DIREITA";
   readerSay("Coluna esquerda calibrada. Toque novamente para iniciar a coluna direita.","success");
