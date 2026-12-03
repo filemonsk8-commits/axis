@@ -188,8 +188,9 @@ r$("readerPhoto").addEventListener("change",e=>{
 });
 r$("readerCalibrate").addEventListener("click",()=>{
  if(!readerState.image)return;
+ const totalConfigured=Number(r$("readerCount").value);
  if(readerState.points[0].length<4)readerState.column=0;
- else if(readerState.points[1].length<4)readerState.column=1;
+ else if(totalConfigured>20&&readerState.points[1].length<4)readerState.column=1;
  else {r$("readerRun").disabled=false;readerSay("Calibração pronta. Você já pode ler o cartão.","success");return}
  const n=readerState.points[readerState.column].length+1;
  r$("readerCalibrate").textContent="MARCAR PONTO "+n+"/4 · COLUNA "+(readerState.column+1);
