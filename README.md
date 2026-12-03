@@ -16,6 +16,8 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
 - Calibração manual pelos quatro cantos da folha; corrige a perspectiva antes da amostragem.
 - Modelo específico para o cartão SEDUC de 40 questões enviado: duas colunas de 20; avaliações com até 20 questões usam a coluna esquerda.
+- Distribuição configurável das questões por disciplina (intervalos, sem lacunas ou sobreposição).
+- Calcula e exibe os acertos separadamente por disciplina, além do total geral; não converte acertos em nota ou percentual.
 - Correção local no navegador; resultados não são enviados a um servidor.
 - Leitura experimental: cartões precisam de enquadramento e iluminação adequados; marcações duplas/duvidosas e questões em branco são sinalizadas.
 - O leitor móvel ainda não marca presença nem envia notas ao SIAP. É necessário integrar a comunicação com a página do SIAP e confirmar a liberação do campo antes de preparar notas.
