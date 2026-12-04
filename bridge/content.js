@@ -4,7 +4,7 @@
   if (window.__AXIS_SIAP_BRIDGE__) return;
   window.__AXIS_SIAP_BRIDGE__ = true;
 
-  const VERSION = "0.3.0";
+  const VERSION = "0.4.0";
   const TABLE_SELECTOR =
     "#cphFuncionalidade_cphCampos_gdvLista, table[id$='gdvLista'], table[id*='gdvLista']";
 
@@ -180,6 +180,88 @@
     return { nome: "", fonte: "", ambiguo: false, opcoes: [] };
   }
 
+  function detectarContextoTurma() {
+    const candidatos = [];
+    const adicionar = (valor, fonte, prioridade) => {
+      const texto = String(valor ?? "").replace(/\s+/g, " ").trim();
+      if (!texto || texto.length > 260) return;
+      if (!candidatos.some(item => item.texto === texto)) {
+        candidatos.push({ texto, fonte, prioridade });
+      }
+    };
+
+    // Primeiro, valores efetivamente selecionados nos controles visíveis do SIAP.
+    [...document.querySelectorAll("select")].forEach(el => {
+      if (!elementoVisivel(el)) return;
+      const texto = el.selectedOptions?.[0]?.textContent || "";
+      if (!texto.trim()) return;
+      const meta = [
+        el.id, el.name, el.getAttribute("aria-label"), el.getAttribute("title"),
+        el.labels ? [...el.labels].map(label => label.innerText || "").join(" ") : ""
+      ].filter(Boolean).join(" ");
+      const prioridade = /turma|s[eé]rie|ano|etapa|bimestre|per[ií]odo/i.test(meta) ? 0 : 1;
+      adicionar(texto, "seleção " + (meta || "do SIAP"), prioridade);
+    });
+
+    [...document.querySelectorAll("h1,h2,h3,legend,.breadcrumb,[class*='breadcrumb'],[id*='breadcrumb']")]
+      .forEach(el => {
+        if (el.closest("#axis-70-abrir") || !elementoVisivel(el)) return;
+        adicionar(el.innerText || el.textContent, "identificação da página", 2);
+      });
+
+    adicionar(document.title, "título da página", 3);
+
+    const combinar = candidatos
+      .sort((a, b) => a.prioridade - b.prioridade)
+      .map(item => item.texto)
+      .join(" | ");
+
+    const tecnico = /\b(?:ensino|curso)\s+t[eé]cnico\b|\bt[eé]cnico\s+integrado\b/i.test(combinar);
+    const fundamental = /\bensino\s+fundamental\b|\b[6-9]\s*[º°o]\s*ano\b/i.test(combinar);
+    const medio = /\bensino\s+m[eé]dio\b|\b[1-3]\s*[ªa]\s*s[eé]rie\b/i.test(combinar);
+
+    let etapa = "nao_identificada";
+    let etapaLabel = "Etapa não identificada";
+    if (tecnico) {
+      etapa = "tecnico";
+      etapaLabel = "Ensino Técnico";
+    } else if (fundamental) {
+      etapa = "fundamental";
+      etapaLabel = "Ensino Fundamental";
+    } else if (medio) {
+      etapa = "medio";
+      etapaLabel = "Ensino Médio";
+    }
+
+    const serieMatch =
+      combinar.match(/\b([1-3])\s*[ªa]\s*s[eé]rie\b/i) ||
+      combinar.match(/\b([6-9])\s*[º°o]\s*ano\b/i);
+    const serie = serieMatch
+      ? serieMatch[0].replace(/\s+/g, " ").trim()
+      : "";
+
+    const anoMatch = combinar.match(/\b(20\d{2})\b/);
+    const bimestreMatch = combinar.match(/\b([1-4])\s*(?:º|°)?\s*bimestre\b/i);
+    const turnoMatch = combinar.match(/\b(matutino|vespertino|noturno|integral)\b/i);
+
+    const descricao = candidatos
+      .sort((a, b) => a.prioridade - b.prioridade)
+      .find(item =>
+        /ensino|s[eé]rie|[6-9]\s*[º°o]\s*ano/i.test(item.texto)
+      );
+
+    return {
+      etapa,
+      etapaLabel,
+      serie,
+      anoLetivo: anoMatch ? anoMatch[1] : "",
+      bimestre: bimestreMatch ? Number(bimestreMatch[1]) : null,
+      turno: turnoMatch ? turnoMatch[1] : "",
+      descricao: descricao ? descricao.texto : "",
+      fonte: descricao ? descricao.fonte : ""
+    };
+  }
+
   function lerTurma() {
     const tabela = localizarTabela();
     if (!tabela) {
@@ -224,8 +306,15 @@
       };
     }
 
+    const disciplina = detectarDisciplinaSIAP();
+    const contexto = detectarContextoTurma();
     const fingerprint = [
       location.pathname,
+      contexto.etapa,
+      contexto.serie,
+      contexto.anoLetivo,
+      contexto.bimestre,
+      disciplina.nome || (disciplina.ambiguo ? disciplina.opcoes.join(",") : ""),
       ...alunos.map(a => a.chamada + ":" + a.chave)
     ].join("|");
 
@@ -241,7 +330,8 @@
         frequencia: a.frequencia
       })),
       fingerprint,
-      disciplina: detectarDisciplinaSIAP(),
+      disciplina,
+      contexto,
       titulo: document.title,
       url: location.href,
       total: alunos.length
