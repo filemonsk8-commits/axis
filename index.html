@@ -276,7 +276,7 @@ function restoreAssessmentConfig(){
  if(!r$("readerDate").value)r$("readerDate").value=localDateString();
  if(!r$("readerBlock").value&&r$("readerLevel").value==="medio"){
   const oldDistribution=r$("readerSubjects").value.replace(/\s+/g," ").trim().toLowerCase();
-  if(oldDistribution.includes("filosofia: 1-5")&&oldDistribution.includes("sociologia: 36-40")){
+  if(oldDistribution==="filosofia: 1-5 geografia: 6-20 historia: 21-35 sociologia: 36-40"){
    populateBlockOptions("humanas");
    applyBlockModel("humanas","restore");
   }
