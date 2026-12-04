@@ -916,15 +916,28 @@ function readerCameraLoop(){
    const frame=readerAnalyzeFrame(video),previous=readerCameraPrevious;let movement=Infinity;
    if(previous){let total=0;for(let i=0;i<frame.gray.length;i++)total+=Math.abs(frame.gray[i]-previous[i]);movement=total/frame.gray.length;}
    readerCameraPrevious=frame.gray;
-   const hasPaper=frame.mean>68&&frame.mean<246&&frame.brightRatio>.34&&frame.edgeRatio>.018&&frame.contrast>18&&frame.sharpness>12,stable=previous&&movement<4.2;
-   if(hasPaper&&stable){
+   // Limiares adaptados para câmeras móveis variadas. O detector anterior
+   // exigia brilho, bordas e nitidez altos demais e podia ficar preso em 15%.
+   const luzValida=frame.mean>42&&frame.mean<252;
+   const papelProvavel=luzValida&&frame.brightRatio>.12&&frame.edgeRatio>.004&&frame.contrast>7&&frame.sharpness>3.5;
+   const stable=previous&&movement<6.5;
+   if(papelProvavel&&stable){
     if(!readerCameraStableSince)readerCameraStableSince=now;
-    const remaining=Math.max(0,1700-(now-readerCameraStableSince));
-    readerCameraMessage(remaining>0?"CARTÃO DETECTADO · MANTENHA PARADO":"CAPTURANDO CARTÃO…");
-    readerProgress("Cartão detectado",Math.min(65,45+Math.round((1700-remaining)/1700*20)),"Imagem estável. Mantenha o celular parado.",true);
+    const remaining=Math.max(0,1200-(now-readerCameraStableSince));
+    readerCameraMessage(remaining>0?"IMAGEM RECONHECIDA · MANTENHA PARADO":"CAPTURANDO CARTÃO…");
+    readerProgress("Cartão reconhecido",Math.min(65,45+Math.round((1200-remaining)/1200*20)),"Imagem aceita para captura. Mantenha o aparelho firme.",true);
     if(remaining===0)readerAutoCapture(video);
-   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?(frame.sharpness<=12?"FOCO · AGUARDE A NITIDEZ":"POSICIONE O CARTÃO · FOLHA INTEIRA"):"IMAGEM DETECTADA · ESTABILIZANDO…");
-    readerProgress("Procurando o cartão",15,!hasPaper?(frame.sharpness<=12?"A imagem está desfocada. Aguarde o foco automático.":"Enquadre a folha inteira, com boa luz e sem sombras."):"Cartão no enquadramento. Evite movimentar o celular.",true);}
+   }else{
+    readerCameraStableSince=0;
+    let detail="Enquadre a folha inteira e mantenha o aparelho firme.";
+    if(frame.mean<=42)detail="Imagem muito escura. Aproxime-se de uma fonte de luz.";
+    else if(frame.mean>=252)detail="Imagem muito clara. Evite apontar para a luz ou reflexos.";
+    else if(frame.sharpness<=3.5)detail="Imagem sem nitidez suficiente. Afaste um pouco o aparelho e aguarde o foco.";
+    else if(frame.edgeRatio<=.004||frame.contrast<=7)detail="Não identifiquei detalhes suficientes da folha. Coloque o cartão sobre uma superfície lisa e contrastante.";
+    else if(!stable)detail="Cartão possivelmente enquadrado. Segure o aparelho parado por um instante.";
+    readerCameraMessage(papelProvavel?"IMAGEM DETECTADA · ESTABILIZANDO…":"AJUSTE A POSIÇÃO OU A ILUMINAÇÃO");
+    readerProgress("Procurando o cartão",papelProvavel?30:15,detail,true);
+   }
   }catch(_error){readerCameraStableSince=0;readerCameraMessage("AJUSTANDO A IMAGEM…");readerProgress("Ajustando a câmera",10,"Analisando a imagem recebida pela câmera.",true);}
  }
  if(!readerCameraCapturing)readerCameraFrame=requestAnimationFrame(readerCameraLoop);
