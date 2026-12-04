@@ -69,6 +69,12 @@
         estado = "DUPLA_OU_DUVIDOSA";
       }
       resultados.push({questao:q+1,resposta,estado,intensidades:valores});
+      if (typeof opcoes.onProgress === "function") {
+        opcoes.onProgress(q + 1, total);
+        if ((q + 1) % 4 === 0 || q + 1 === total) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+      }
     }
     return resultados;
   }
@@ -77,7 +83,7 @@
   // Modelo da folha de Ciências Humanas enviada pelo professor:
   // 40 questões, duas colunas de 20, cinco alternativas por questão.
   // A calibração usa os quatro cantos da folha inteira.
-  function amostrarModelo40(img, cantos, opcoes = {}) {
+  async function amostrarModelo40(img, cantos, opcoes = {}) {
     const total = Number(opcoes.questoes || 40);
     if (!img || !cantos || cantos.length !== 4) {
       throw new Error("Marque os quatro cantos da folha antes da leitura.");
