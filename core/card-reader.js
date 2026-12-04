@@ -93,18 +93,19 @@
     ctx.drawImage(img, 0, 0);
     const dados = ctx.getImageData(0, 0, largura, altura).data;
     const limiar = opcoes.limiar ?? 0.22;
-    const raio = opcoes.raio ?? 0.0065;
-    // Coordenadas originais do cartão oficial (página inteira).
-    // A câmera recorta os 5% externos de cada lado para coincidir com a moldura;
-    // por isso, convertemos os pontos do modelo para o sistema do recorte.
-    const margemRecorte = 0.05, escalaRecorte = 0.90;
+    const raio = opcoes.raio ?? 0.012;
+    // Coordenadas do modelo oficial convertidas para uma captura que contém
+    // somente o gabarito (duas colunas de bolhas), sem exigir a folha inteira.
+    // Limites normalizados da região de respostas na página original.
+    const xInicioGabarito = 0.205, xFimGabarito = 0.740;
+    const yInicioGabarito = 0.405, yFimGabarito = 0.920;
     const xsPagina = [
       0.2299, 0.2668, 0.3035, 0.3391, 0.3761,
       0.5679, 0.6045, 0.6419, 0.6784, 0.7144
     ];
-    const xs = xsPagina.map(x => (x - margemRecorte) / escalaRecorte);
-    const yInicial = (0.4253 - margemRecorte) / escalaRecorte;
-    const passoY = 0.02498 / escalaRecorte;
+    const xs = xsPagina.map(x => (x - xInicioGabarito) / (xFimGabarito - xInicioGabarito));
+    const yInicial = (0.4253 - yInicioGabarito) / (yFimGabarito - yInicioGabarito);
+    const passoY = 0.02498 / (yFimGabarito - yInicioGabarito);
 
     function mapa(u, v) {
       const [tl, tr, bl, br] = cantos;
