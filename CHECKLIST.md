@@ -156,3 +156,13 @@
 - [x] Atualizar cache PWA para v29.
 - [ ] Validar em cartão físico que as duas colunas e todas as bolhas ficam dentro da moldura.
 - [ ] Conferir a leitura das 40 questões em cartões reais; o ajuste geométrico é específico deste modelo e ainda não está validado em outros cartões.
+
+
+## Destravamento da captura automática (04/12/2026)
+- [x] Remover a dependência dos limiares genéricos de bordas/contraste/nitidez para permitir iniciar a captura.
+- [x] Manter proteção contra exposição extrema e exigir estabilidade da imagem antes de capturar.
+- [x] Iniciar a análise OMR automaticamente após a captura estável do recorte do gabarito.
+- [x] Remover o estado de espera preso em 15% como condição de reconhecimento.
+- [x] Atualizar cache PWA para v30.
+- [ ] Validar com cartão físico que o recorte está alinhado às bolinhas e que as respostas são lidas corretamente.
+- [ ] Ajustar a detecção de alinhamento e confiança OMR com imagens reais; não considerar a leitura validada sem esse teste.
