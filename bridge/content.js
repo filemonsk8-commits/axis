@@ -4,7 +4,7 @@
   if (window.__AXIS_SIAP_BRIDGE__) return;
   window.__AXIS_SIAP_BRIDGE__ = true;
 
-  const VERSION = "0.4.1";
+  const VERSION = "0.4.3";
   const TABLE_SELECTOR =
     "#cphFuncionalidade_cphCampos_gdvLista, table[id$='gdvLista'], table[id*='gdvLista']";
 
