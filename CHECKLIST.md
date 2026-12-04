@@ -175,3 +175,10 @@
 - [x] Fazer a análise OMR avançar conforme as questões efetivamente processadas, de acordo com o total configurado (de 1 a 40), em vez de permanecer em um percentual fixo.
 - [x] Atualizar o cache PWA para `axis-shell-v31`.
 - [ ] Validar a disposição e a atualização dos percentuais em Android real, com avaliações de diferentes quantidades de questões.
+
+
+## Botão de captura logo após o cadastro (04/12/2026)
+- [x] Mover os botões iniciar/pausar captura para o início da área do leitor, imediatamente após o cadastro de turmas e estudantes.
+- [x] Manter as configurações de avaliação, estudante e gabarito abaixo dos botões.
+- [x] Atualizar o cache PWA para `axis-shell-v32`.
+- [ ] Conferir a nova posição visual no Android.
