@@ -90,6 +90,13 @@ th{font-size:13px}
 td,th{padding:12px 13px}
 .reader-camera-caption{font-size:14px}
 .reader-manual-roster summary{font-size:15px}
+.reader-key-grid{display:grid;gap:7px;margin-top:10px}
+.reader-key-row{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:7px;align-items:center}
+.reader-key-number{font-weight:850;color:var(--navy);text-align:center;font-size:15px}
+.reader-key-choice{min-height:43px;border:2px solid #d6e0eb;border-radius:50%;background:#fff;color:#25415f;font-weight:850;font-size:16px;cursor:pointer}
+.reader-key-choice[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 0 0 3px #2563eb22}
+.reader-key-choice:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+@media(max-width:380px){.reader-key-row{grid-template-columns:28px repeat(5,minmax(0,1fr));gap:5px}.reader-key-choice{min-height:39px}}
 .reader-roster-box{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#f8fbff}
 .reader-roster-box h3{font-size:18px;margin:0 0 8px;color:var(--navy)}
 .reader-roster-box .reader-field{margin-top:10px}
@@ -150,8 +157,10 @@ td,th{padding:12px 13px}
   <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="40" value="40"></div>
  </div>
  <div class="reader-field" style="margin-top:12px">
-  <label for="readerKey">Gabarito (sequência de A, B, C, D e E)</label>
-  <input id="readerKey" type="text" autocomplete="off" placeholder="Ex.: ABCDEABCDE..." style="width:100%;min-height:46px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px ui-monospace,monospace">
+  <label>Cadastro do gabarito — toque na bolinha da alternativa correta</label>
+  <p class="reader-note" id="readerKeyProgress">Nenhuma resposta marcada.</p>
+  <div id="readerKeyGrid" class="reader-key-grid" aria-label="Alternativas do gabarito"></div>
+  <input id="readerKey" type="hidden" value="">
  </div>
  <div class="reader-field" style="margin-top:12px">
   <label for="readerSubjects">Distribuição das questões por disciplina</label>
@@ -336,6 +345,31 @@ function applyBlockModel(id,source="selection"){
 function localDateString(){
  const now=new Date();
  return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function renderAnswerKey(){
+ const total=Math.max(1,Math.min(40,Number(r$("readerCount").value)||40));
+ const current=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"").slice(0,total);
+ const answers=Array.from({length:total},(_,i)=>current[i]||"");
+ const grid=r$("readerKeyGrid"),progress=r$("readerKeyProgress");
+ grid.replaceChildren();
+ for(let start=0;start<total;start+=1){
+  const row=document.createElement("div");row.className="reader-key-row";
+  const number=document.createElement("span");number.className="reader-key-number";number.textContent=String(start+1).padStart(2,"0");row.appendChild(number);
+  ["A","B","C","D","E"].forEach(letter=>{
+   const button=document.createElement("button");button.type="button";button.className="reader-key-choice";button.textContent=letter;
+   button.setAttribute("aria-label","Questão "+(start+1)+", alternativa "+letter);
+   button.setAttribute("aria-pressed",String(answers[start]===letter));
+   button.addEventListener("click",()=>{
+    answers[start]=answers[start]===letter?"":letter;
+    r$("readerKey").value=answers.join("");
+    renderAnswerKey();saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();
+   });
+   row.appendChild(button);
+  });
+  grid.appendChild(row);
+ }
+ const marked=answers.filter(Boolean).length;
+ progress.textContent=marked+" de "+total+" respostas marcadas"+(marked===total?" · gabarito completo":" · toque em uma alternativa por questão");
 }
 function saveAssessmentConfig(){
  const config={avaliacao:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,bloco:r$("readerBlock").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
@@ -645,8 +679,8 @@ function previewExistingForSelectedStudent(){
  }catch(_error){}
 }
 restoreAssessmentConfig();
-["readerBimester","readerDate","readerCount","readerKey"].forEach(id=>{
- r$(id).addEventListener("change",()=>{saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();});
+["readerBimester","readerDate","readerCount"].forEach(id=>{
+ r$(id).addEventListener("change",()=>{if(id==="readerCount")renderAnswerKey();saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();});
 });
 r$("readerEvaluation").addEventListener("change",()=>{
  const selected=r$("readerEvaluation").value;
@@ -674,6 +708,7 @@ r$("readerLevel").addEventListener("change",()=>{
  r$("readerSubjectNote").textContent="Selecione uma avaliação pré-cadastrada para preencher automaticamente o bloco e as disciplinas.";
  readerState.subjectsManuallyEdited=false;readerState.authorizedReplacement=null;saveAssessmentConfig();
 });
+renderAnswerKey();
 r$("readerSubjects").addEventListener("input",()=>{
  readerState.subjectsManuallyEdited=true;
  r$("readerSubjectNote").textContent="Distribuição editada. O AXIS usará estes intervalos e guardará este modelo para as próximas avaliações do mesmo bloco.";
