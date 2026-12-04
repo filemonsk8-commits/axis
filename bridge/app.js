@@ -93,6 +93,7 @@
       const disciplina = response.disciplina || {};
       const pacote = {
         v: 1,
+        ts: Date.now(),
         f: response.fingerprint || "",
         x: {
           e: contexto.etapa || "",
