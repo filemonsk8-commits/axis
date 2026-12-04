@@ -137,3 +137,11 @@
 - [x] Informar a resolução real retornada pelo dispositivo.
 - [x] Atualizar cache do PWA para v27.
 - [ ] Testar em tablet e em pelo menos dois modelos diferentes de celular; compatibilidade real ainda não validada.
+
+
+## Ajuste da detecção inicial (04/12/2026)
+- [x] Reduzir limiares excessivamente rígidos de brilho, contraste, bordas e nitidez que podiam impedir o leitor de sair de 15% em diferentes câmeras.
+- [x] Separar reconhecimento provável da folha e estabilização da imagem, com mensagens específicas para pouca luz, excesso de luz, desfoque e falta de contraste.
+- [x] Reduzir a espera de estabilidade para 1,2 segundo e tolerar pequenas variações de movimento entre sensores.
+- [x] Atualizar cache do PWA para v28.
+- [ ] Validar os novos limiares com cartões reais em diferentes dispositivos; não considerar a leitura calibrada até essa validação.
