@@ -74,6 +74,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Nome da avaliação</label><input id="readerEvaluation" type="text" maxlength="100" placeholder="Ex.: Prova de Bloco — 4º bimestre" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px system-ui"></div>
+  <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
   <div class="reader-field"><label for="readerDate">Data da avaliação</label><input id="readerDate" type="date" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px system-ui"></div>
   <div class="reader-field"><label for="readerLevel">Etapa de ensino</label><select id="readerLevel"><option value="fundamental">Ensino Fundamental</option><option value="medio" selected>Ensino Médio</option><option value="tecnico">Ensino Técnico</option></select></div>
   <div class="reader-field"><label for="readerStudent">Estudante selecionado</label><select id="readerStudent" disabled><option value="">Carregue a lista da turma</option></select></div>
@@ -177,7 +178,7 @@ function localDateString(){
  return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
 function saveAssessmentConfig(){
- const config={nome:r$("readerEvaluation").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
+ const config={nome:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
  try{localStorage.setItem(CONFIG_KEY,JSON.stringify(config));}catch(error){console.warn("AXIS: não foi possível guardar a configuração.",error);}
 }
 function restoreAssessmentConfig(){
@@ -185,6 +186,7 @@ function restoreAssessmentConfig(){
   const config=JSON.parse(localStorage.getItem(CONFIG_KEY)||"null");
   if(config){
    if(typeof config.nome==="string")r$("readerEvaluation").value=config.nome;
+   if(["1","2","3","4"].includes(String(config.bimestre||"")))r$("readerBimester").value=String(config.bimestre);
    if(typeof config.data==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(config.data))r$("readerDate").value=config.data;
    if(["fundamental","medio","tecnico"].includes(config.etapa))r$("readerLevel").value=config.etapa;
    if(/^\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
@@ -208,12 +210,14 @@ function persistReadingEntry(entry){
 }
 function makeRecordId(assessmentId,studentKey){return JSON.stringify([assessmentId,studentKey]);}
 function getAssessmentDetails(total,key,ranges){
- const nome=r$("readerEvaluation").value.trim(),data=r$("readerDate").value,etapa=r$("readerLevel").value;
+ const nome=r$("readerEvaluation").value.trim(),bimestre=r$("readerBimester").value,data=r$("readerDate").value,etapa=r$("readerLevel").value;
  if(!nome)throw Error("Informe o nome da avaliação para identificar corretamente os resultados.");
+ if(!["1","2","3","4"].includes(bimestre))throw Error("Selecione o bimestre da avaliação.");
  if(!/^\d{4}-\d{2}-\d{2}$/.test(data))throw Error("Informe a data da avaliação.");
  const etapas={fundamental:"Ensino Fundamental",medio:"Ensino Médio",tecnico:"Ensino Técnico"};
- const id=JSON.stringify([AXISEngine.normalizarNome(nome),data,etapa,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
- return {id,nome,data,etapa,etapaLabel:etapas[etapa]||etapa,total,label:nome+" · "+data+" · "+(etapas[etapa]||etapa)};
+ const bimestreLabel=bimestre+"º Bimestre";
+ const id=JSON.stringify([AXISEngine.normalizarNome(nome),bimestre,data,etapa,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
+ return {id,nome,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,total,label:nome+" · "+bimestreLabel+" · "+data+" · "+(etapas[etapa]||etapa)};
 }
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type;}
 function parseSubjectRanges(text,total){
@@ -315,7 +319,7 @@ function previewExistingForSelectedStudent(){
  if(idx===""){r$("readerResult").classList.remove("show");readerState.currentRecordId=null;return;}
  try{
   const total=Number(r$("readerCount").value),key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"");
-  if(!r$("readerEvaluation").value.trim()||key.length!==total||!r$("readerDate").value)return;
+  if(!r$("readerEvaluation").value.trim()||!r$("readerBimester").value||key.length!==total||!r$("readerDate").value)return;
   const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges),student=readerState.students[Number(idx)];
   const id=makeRecordId(assessment.id,student.key),entry=readReadingHistory().find(item=>item.id===id);
   if(entry)renderSavedEntry(entry,true);
@@ -323,7 +327,7 @@ function previewExistingForSelectedStudent(){
  }catch(_error){}
 }
 restoreAssessmentConfig();
-["readerEvaluation","readerDate","readerLevel","readerCount","readerKey","readerSubjects"].forEach(id=>{
+["readerEvaluation","readerBimester","readerDate","readerLevel","readerCount","readerKey","readerSubjects"].forEach(id=>{
  r$(id).addEventListener("change",()=>{saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();});
 });
 r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
