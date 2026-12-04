@@ -485,11 +485,18 @@ async function iniciarLeituraQrSiap(){
    qrBusy=true;
    try{
     const codes=await detector.detect(video);
-    const code=codes.find(item=>String(item.rawValue||"").startsWith("AXIS1:"));
+    const code=codes.find(item=>{
+     const value=String(item.rawValue||"");
+     return value.startsWith("AXIS1:")||value.startsWith("AXIS1Z:");
+    });
     if(code){
      stopQrCamera();
-     const result=await processarQrSiap(code.rawValue);
-     readerSay(result.students+" estudantes importados automaticamente do SIAP.","success");
+     try{
+      const result=await processarQrSiap(code.rawValue);
+      readerSay(result.students+" estudantes importados automaticamente do SIAP.","success");
+     }catch(error){
+      readerSay(error.message||"Não foi possível importar a turma do QR Code.","error");
+     }
     }
    }catch(error){
     r$("qrScanStatus").textContent=error.message||"Não foi possível ler o QR Code.";
