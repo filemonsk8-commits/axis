@@ -65,8 +65,8 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 .reader-progress p{margin:8px 0 0;font-size:14px;color:#52677f;line-height:1.45}
 .reader-progress.busy .reader-progress-top:before{content:"";width:13px;height:13px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:readerSpin .8s linear infinite}
 @keyframes readerSpin{to{transform:rotate(360deg)}}
-.reader-camera-wrap{display:none;position:relative;width:min(100%,390px);aspect-ratio:0.74;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
-.reader-camera-wrap.active{display:block}
+.reader-camera-wrap{display:block;position:relative;width:min(100%,390px);aspect-ratio:0.74;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
+.reader-camera-wrap.active{display:block}.reader-camera-wrap:not(.active) video{visibility:hidden}.reader-camera-wrap:not(.active){border:2px dashed #7892ad;background:#10243b}.reader-camera-wrap:not(.active) .reader-guide{border-color:#7892ad;box-shadow:0 0 0 999px #06142655}.reader-camera-wrap:not(.active) .reader-camera-caption{background:#173657;color:#fff}
 .reader-camera-wrap video{display:block;width:100%;height:100%;object-fit:cover}
 .reader-guide{position:absolute;inset:5%;border:2px solid #38bdf8;border-radius:5px;box-shadow:0 0 0 999px #06142655;pointer-events:none}
 .reader-guide:before,.reader-guide:after{content:"";position:absolute;left:12%;right:12%;height:1px;background:#ffffff55}
