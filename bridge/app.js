@@ -56,7 +56,32 @@
     });
   }
 
+  let scanRunning = false;
+
+  function exibirContextoSIAP(response) {
+    const contexto = response.contexto || {};
+    const disciplina = response.disciplina || {};
+    const detalhes = [];
+
+    if (contexto.etapa && contexto.etapa !== "nao_identificada") {
+      detalhes.push(contexto.etapaLabel || contexto.etapa);
+    }
+    if (contexto.serie) detalhes.push(contexto.serie);
+    if (contexto.anoLetivo) detalhes.push("Ano letivo " + contexto.anoLetivo);
+    if (contexto.bimestre) detalhes.push(contexto.bimestre + "º Bimestre");
+    if (contexto.turno) detalhes.push(contexto.turno);
+    if (disciplina.nome) detalhes.push("Disciplina: " + disciplina.nome);
+    else if (disciplina.ambiguo) detalhes.push("Disciplinas para conferir: " + disciplina.opcoes.join(", "));
+
+    const box = $("classContext");
+    box.textContent = detalhes.length
+      ? "Identificado automaticamente no SIAP: " + detalhes.join(" · ")
+      : "Lista de estudantes identificada. A etapa, a série ou a disciplina não foram reconhecidas com segurança nesta tela.";
+  }
+
   async function scanSiap() {
+    if (scanRunning) return;
+    scanRunning = true;
     try {
       const tabs = activeTabId ? null : await apiCall("tabs", "query", [{ active: true, currentWindow: true }]);
       const tab = activeTabId ? { id: activeTabId } : (tabs && tabs[0]);
@@ -65,6 +90,7 @@
         roster = null;
         activeTabId = null;
         setConnection(false, "Nenhuma aba ativa", "Abra a turma no SIAP.");
+        $("classContext").textContent = "Aguardando a turma aberta no SIAP.";
         return;
       }
 
@@ -77,21 +103,27 @@
       if (!response || !response.ok) {
         roster = null;
         setConnection(false, "Turma do SIAP não identificada", response?.erro || "Abra a tela de lançamento da turma.");
+        $("classContext").textContent = "A lista, a etapa e a disciplina serão preenchidas assim que a tela de lançamento for reconhecida.";
         return;
       }
 
       roster = response;
       preencherSeletorAlunos(response.alunos || []);
+      exibirContextoSIAP(response);
+
+      const contexto = response.contexto || {};
+      const identificacao = contexto.serie || contexto.etapaLabel || "";
       const disciplina = response.disciplina?.nome
         ? " · " + response.disciplina.nome
-        : (response.disciplina?.ambiguo ? " · disciplina ambígua" : "");
+        : (response.disciplina?.ambiguo ? " · disciplina para conferir" : "");
 
       setConnection(
         true,
-        "SIAP conectado · " + response.total + " estudantes" + disciplina,
+        "SIAP conectado · " + response.total + " estudantes" +
+          (identificacao ? " · " + identificacao : "") + disciplina,
         response.disciplina?.nome
-          ? "Disciplina reconhecida automaticamente."
-          : "Turma identificada. A disciplina será conferida ao importar a planilha."
+          ? "Turma e disciplina reconhecidas automaticamente."
+          : "Turma identificada. A disciplina será confirmada quando houver um rótulo inequívoco."
       );
 
       if ($("paste").value.trim()) analisarColagem();
@@ -99,8 +131,11 @@
     } catch (error) {
       roster = null;
       setConnection(false, "Abra a turma no SIAP", "A extensão precisa estar instalada e a página do SIAP deve ser recarregada.");
+      $("classContext").textContent = "Não foi possível ler os dados da turma. Nenhuma informação foi alterada no SIAP.";
       $("launch").disabled = true;
       setStatus("Ainda não foi possível conectar à turma. Abra a página de lançamento do SIAP, atualize-a e abra novamente o AXIS.", "warn");
+    } finally {
+      scanRunning = false;
     }
   }
 
@@ -569,7 +604,7 @@
 
   function preencherSeletorAlunos(alunos) {
     const select = $("cardStudent");
-    const previous = select.value;
+    const previous = select.selectedOptions?.[0]?.textContent || "";
     select.replaceChildren();
     const prompt = document.createElement("option");
     prompt.value = "";
@@ -581,7 +616,8 @@
       option.textContent = a.chamada + " — " + a.nome;
       select.appendChild(option);
     });
-    if ([...select.options].some(o => o.value === previous)) select.value = previous;
+    const sameStudent = [...select.options].find(o => o.textContent === previous);
+    if (sameStudent) select.value = sameStudent.value;
   }
 
   $("cardPhoto").addEventListener("change", event => {
@@ -671,6 +707,12 @@
     } catch (error) {
       cardStatus(error.message || "Não foi possível ler o cartão.", "error");
     }
+  });
+
+  // Atualiza os dados da turma ao voltar para o AXIS depois de trocar a tela no SIAP.
+  window.addEventListener("focus", scanSiap);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) scanSiap();
   });
 
   scanSiap();
