@@ -17,16 +17,16 @@
 
 - [x] Interface de câmera traseira com `getUserMedia`.
 - [x] Moldura visual vertical com proporção aproximada de folha A4.
-- [x] Corte central da imagem para a área de enquadramento.
-- [x] Análise contínua de luminosidade, contraste, bordas e movimento.
-- [x] Espera de estabilidade antes da captura automática.
+- [x] Corte central da imagem para a área de enquadramento.\n- [x] Recorte acompanha a moldura útil (margem interna de 5%), preservando a proporção do cartão no modelo OMR.\n- [x] Solicitação de resolução e proporção vertical para a câmera traseira, com foco contínuo quando o aparelho oferece suporte.
+- [x] Análise contínua de luminosidade, contraste, bordas, movimento e nitidez (variância do Laplaciano).
+- [x] Bloqueio de captura em condições extremas de exposição e baixa nitidez.\n- [x] Espera de estabilidade antes da captura automática, ampliada para 1,7 segundo.
 - [x] Captura automática após 1,4 segundo de estabilidade.
 - [x] Envio automático da imagem capturada ao leitor OMR existente.
 - [x] Disparo automático da correção sem botão adicional.
 - [x] Remoção da calibração manual por quatro toques.
 - [x] Remoção do botão de QR que dependia de uma tela de computador.
-- [x] Atualização da versão do cache PWA para `axis-shell-v20`.
-- [x] Compilação sintática do JavaScript inline sem erros.
+- [x] Atualização da versão do cache PWA para `axis-shell-v21`.
+- [x] Correção do ciclo de animação: ao pausar/encerrar a câmera, a análise não agenda novos ciclos.\n- [x] Compilação sintática do JavaScript inline sem erros após as alterações.
 
 ### Ainda pendente — não marcar como concluído antes de validar
 
@@ -67,5 +67,5 @@
 
 - 2026-12-04 — Criada a câmera com moldura, captura por estabilidade e correção automática inicial.
 - 2026-12-04 — Removida da tela principal a transferência QR que exigia computador.
-- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.
+- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.\n- 2026-12-04 — Melhorado o enquadramento para acompanhar a moldura, solicitada câmera vertical, adicionado bloqueio por nitidez/exposição e corrigido o ciclo da câmera ao pausar.
 
