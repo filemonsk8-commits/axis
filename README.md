@@ -11,7 +11,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 ### AXIS PWA 0.2 — leitor pelo celular
 - Leitor de cartão-resposta incluído na tela principal do aplicativo instalável.
 - Fotografia pelo seletor de câmera do celular (câmera traseira quando suportada) ou escolha de foto.
-- O professor cola a lista da turma copiada do SIAP e seleciona o estudante antes da leitura.
+- A lista de estudantes pode ser importada automaticamente por QR Code a partir do SIAP; a colagem manual permanece como alternativa. O professor seleciona o estudante antes da leitura.
 - O professor pode importar a turma diretamente do SIAP pelo QR Code exibido no AXIS Bridge do computador; no celular, a câmera recebe a lista e o contexto sem copiar/colar nem usar servidor intermediário.
 - A importação por QR leva etapa, série, ano letivo, bimestre, turno, disciplina, nomes, chamadas e situação de transferência; alunos transferidos não ficam disponíveis para seleção.
 - Quando a disciplina e a etapa são identificadas, o AXIS móvel pré-seleciona automaticamente o bloco/avaliação e carrega a distribuição de disciplinas e a quantidade de questões.
