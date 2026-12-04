@@ -145,3 +145,14 @@
 - [x] Reduzir a espera de estabilidade para 1,2 segundo e tolerar pequenas variações de movimento entre sensores.
 - [x] Atualizar cache do PWA para v28.
 - [ ] Validar os novos limiares com cartões reais em diferentes dispositivos; não considerar a leitura calibrada até essa validação.
+
+
+## Enquadramento direto no gabarito (04/12/2026)
+- [x] Alterar a orientação da câmera: o professor enquadra somente a região das bolinhas A–E, sem precisar mostrar a folha inteira.
+- [x] Ajustar a moldura visual para a proporção aproximada da área de respostas do cartão de Ciências Humanas de 40 questões.
+- [x] Remapear as coordenadas das duas colunas e das 40 linhas para a imagem recortada do gabarito.
+- [x] Aumentar proporcionalmente a área de amostragem das bolhas para o novo recorte.
+- [x] Atualizar as instruções e mensagens de detecção para mencionar a região das respostas.
+- [x] Atualizar cache PWA para v29.
+- [ ] Validar em cartão físico que as duas colunas e todas as bolhas ficam dentro da moldura.
+- [ ] Conferir a leitura das 40 questões em cartões reais; o ajuste geométrico é específico deste modelo e ainda não está validado em outros cartões.
