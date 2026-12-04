@@ -261,6 +261,7 @@ function restoreAssessmentConfig(){
   const oldDistribution=r$("readerSubjects").value.replace(/\s+/g," ").trim().toLowerCase();
   if(oldDistribution.includes("filosofia: 1-5")&&oldDistribution.includes("sociologia: 36-40")){
    populateBlockOptions("humanas");
+   applyBlockModel("humanas","restore");
   }
  }
 }
@@ -406,6 +407,7 @@ r$("readerLevel").addEventListener("change",()=>{
  r$("readerSubjects").value="";
  r$("readerSubjectNote").textContent="Selecione o bloco para preencher automaticamente as disciplinas desta etapa. Para o Ensino Técnico, a distribuição deverá ser configurada conforme o curso e o gabarito.";
  readerState.subjectsManuallyEdited=false;readerState.authorizedReplacement=null;saveAssessmentConfig();
+ detectBlockFromEvaluationName();
 });
 r$("readerBlock").addEventListener("change",()=>{
  if(r$("readerBlock").value)applyBlockModel(r$("readerBlock").value);
