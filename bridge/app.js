@@ -6,6 +6,9 @@
   const usePromises = !!globalThis.browser;
 
   let activeTabId = Number(new URLSearchParams(location.search).get("siapTabId")) || null;
+  const bridgeParams = new URLSearchParams(location.search);
+  const bridgeInjection = bridgeParams.get("bridgeInjection") || "";
+  const bridgeInjectionError = bridgeParams.get("bridgeInjectionError") || "";
   let roster = null;
   let parsed = null;
   let association = null;
@@ -197,7 +200,7 @@
       else if (workbookOptions) escolherDisciplinaAutomaticamente();
     } catch (error) {
       roster = null;
-      setConnection(false, "Abra a turma no SIAP", "A extensão precisa estar instalada e a página do SIAP deve ser recarregada.");
+      setConnection(false, "Integração com o SIAP não respondeu", bridgeInjectionError || "Confira se esta aba é a tela de lançamento do SIAP. Use o comando RELER TURMA DO SIAP.");
       $("classContext").textContent = "Não foi possível ler os dados da turma. Nenhuma informação foi alterada no SIAP.";
       $("mobileTransfer")?.classList.remove("show");
       $("launch").disabled = true;
@@ -776,6 +779,22 @@
       cardStatus(error.message || "Não foi possível ler o cartão.", "error");
     }
   });
+
+  $("rescanSiap").addEventListener("click", async () => {
+    $("rescanSiap").disabled = true;
+    $("rescanSiap").textContent = "LENDO SIAP…";
+    setStatus("Lendo novamente a turma aberta no SIAP e atualizando o QR Code…", "info");
+    try {
+      await scanSiap();
+    } finally {
+      $("rescanSiap").disabled = false;
+      $("rescanSiap").textContent = "RELER TURMA DO SIAP / GERAR QR";
+    }
+  });
+
+  if (bridgeInjection === "failed" && bridgeInjectionError) {
+    $("bridgeInjectionStatus").textContent = "A injeção automática não foi confirmada: " + bridgeInjectionError;
+  }
 
   // Atualiza os dados da turma ao voltar para o AXIS depois de trocar a tela no SIAP.
   window.addEventListener("focus", scanSiap);
