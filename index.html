@@ -74,6 +74,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Nome da avaliação</label><input id="readerEvaluation" type="text" maxlength="100" placeholder="Ex.: Prova de Bloco — 4º bimestre" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px system-ui"></div>
+  <div class="reader-field"><label for="readerDate">Data da avaliação</label><input id="readerDate" type="date" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px system-ui"></div>
   <div class="reader-field"><label for="readerLevel">Etapa de ensino</label><select id="readerLevel"><option value="fundamental">Ensino Fundamental</option><option value="medio" selected>Ensino Médio</option><option value="tecnico">Ensino Técnico</option></select></div>
   <div class="reader-field"><label for="readerStudent">Estudante selecionado</label><select id="readerStudent" disabled><option value="">Carregue a lista da turma</option></select></div>
   <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="40" value="40"></div>
@@ -105,12 +106,24 @@ Sociologia: 36-40</textarea>
   <div class="rhead"><h2>Resultado da leitura</h2><span id="readerScore" class="count">0 acertos</span></div>
   <div id="readerSummary" class="reader-note"></div>
   <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Disciplina</th><th>Questões</th><th>Acertos</th></tr></thead><tbody id="readerSubjectRows"></tbody></table></div>
-  <button type="button" class="reader-btn secondary" id="readerRedo" style="display:none;margin-top:10px">AUTORIZAR NOVA LEITURA DESTE ESTUDANTE</button>
+  <button type="button" class="reader-btn secondary" id="readerRedo" style="display:none;margin-top:10px">AUTORIZAR SUBSTITUIÇÃO DESTA LEITURA</button>
   <div class="tablewrap" style="margin-top:10px;max-height:330px"><table><thead><tr><th>Questão</th><th>Leitura</th><th>Resultado</th></tr></thead><tbody id="readerRows"></tbody></table></div>
   <div class="reader-note">A leitura é uma primeira versão experimental. Questões duvidosas precisam ser conferidas. O resultado fica nesta tela e ainda não é enviado ao SIAP nem registra presença.</div>
  </div>
 </section>
 
+<section class="card" id="readingHistory" style="margin-top:18px">
+ <div class="head"><h2>Histórico de correções</h2><span class="tag">SALVO NO DISPOSITIVO</span></div>
+ <p class="help">Consulte as leituras já registradas, separadas por avaliação e estudante. O histórico permanece neste navegador mesmo depois de fechar o AXIS; não é sincronizado automaticamente com outros aparelhos.</p>
+ <div class="reader-field"><label for="historyFilter">Avaliação</label>
+  <select id="historyFilter" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"></select>
+ </div>
+ <p id="historySummary" class="reader-note" aria-live="polite"></p>
+ <div class="tablewrap" style="margin-top:10px">
+  <table><thead><tr><th>Estudante</th><th>Acertos</th><th>Por disciplina</th><th>Data da leitura</th><th>Detalhes</th></tr></thead><tbody id="historyRows"></tbody></table>
+ </div>
+ <p id="historyEmpty" class="reader-note">Nenhuma leitura registrada ainda.</p>
+</section>
 <section class="card">
 <div class="head"><h2>Resultados da avaliação</h2><span class="tag">IMPORTAÇÃO DIRETA</span></div>
 <p class="help">Cole a tabela do EvalBee, Excel ou outro sistema. A leitura começa automaticamente, sem botão de confirmação.</p>
@@ -120,7 +133,7 @@ Sociologia: 36-40</textarea>
 </section>
 <section id="results" class="card results"><div class="rhead"><h2>Estudantes identificados</h2><span id="count" class="count">0 estudantes</span></div><div class="tablewrap"><table><thead><tr><th>Estudante</th><th>Acertos</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <div id="next" class="next"><strong>Importação organizada.</strong>A lista está pronta para a próxima etapa: associação automática com a turma aberta no SIAP.</div>
-<footer>AXIS · A leitura e os dados da turma são processados no próprio celular.<br>O envio ao SIAP e o registro de presença ainda serão integrados. O professor continua responsável pelo SALVAR oficial.</footer>
+<footer>AXIS · As correções ficam guardadas no navegador deste dispositivo.<br>O envio ao SIAP e o registro de presença ainda serão integrados. O professor continua responsável pelo SALVAR oficial.</footer>
 </main>
 <script src="./core/axis-engine.js"></script>
 <script src="./core/card-reader.js"></script>
@@ -155,23 +168,54 @@ $("install").addEventListener("click",async()=>{if(!installPrompt)return;install
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("AXIS offline:",e)));
 
 /* Leitor móvel AXIS — cartão SEDUC de 40 questões, calibrado pelos cantos da folha. */
-const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map()};
+const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map(),authorizedReplacement:null,currentRecordId:null};
 const r$=id=>document.getElementById(id);
 const CONFIG_KEY="axis-assessment-config-v1";
+const HISTORY_KEY="axis-reading-history-v1";
+function localDateString(){
+ const now=new Date();
+ return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
 function saveAssessmentConfig(){
- const config={nome:r$("readerEvaluation").value,etapa:r$("readerLevel").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
+ const config={nome:r$("readerEvaluation").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
  try{localStorage.setItem(CONFIG_KEY,JSON.stringify(config));}catch(error){console.warn("AXIS: não foi possível guardar a configuração.",error);}
 }
 function restoreAssessmentConfig(){
- try{const config=JSON.parse(localStorage.getItem(CONFIG_KEY)||"null");if(!config)return;
-  if(typeof config.nome==="string")r$("readerEvaluation").value=config.nome;
-  if(["fundamental","medio","tecnico"].includes(config.etapa))r$("readerLevel").value=config.etapa;
-  if(/^\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
-  if(typeof config.gabarito==="string")r$("readerKey").value=config.gabarito;
-  if(typeof config.distribuicao==="string")r$("readerSubjects").value=config.distribuicao;
+ try{
+  const config=JSON.parse(localStorage.getItem(CONFIG_KEY)||"null");
+  if(config){
+   if(typeof config.nome==="string")r$("readerEvaluation").value=config.nome;
+   if(typeof config.data==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(config.data))r$("readerDate").value=config.data;
+   if(["fundamental","medio","tecnico"].includes(config.etapa))r$("readerLevel").value=config.etapa;
+   if(/^\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
+   if(typeof config.gabarito==="string")r$("readerKey").value=config.gabarito;
+   if(typeof config.distribuicao==="string")r$("readerSubjects").value=config.distribuicao;
+  }
  }catch(error){console.warn("AXIS: configuração anterior inválida.",error);}
+ if(!r$("readerDate").value)r$("readerDate").value=localDateString();
 }
-function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type}
+function readReadingHistory(){
+ try{
+  const data=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+  return Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&x.assessment&&x.student&&x.result):[];
+ }catch(error){console.warn("AXIS: histórico armazenado inválido.",error);return [];}
+}
+function persistReadingEntry(entry){
+ const history=readReadingHistory(),existing=history.findIndex(item=>item.id===entry.id);
+ if(existing>=0)history[existing]=entry;else history.push(entry);
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history));return true;}
+ catch(error){console.warn("AXIS: não foi possível gravar o histórico.",error);return false;}
+}
+function makeRecordId(assessmentId,studentKey){return JSON.stringify([assessmentId,studentKey]);}
+function getAssessmentDetails(total,key,ranges){
+ const nome=r$("readerEvaluation").value.trim(),data=r$("readerDate").value,etapa=r$("readerLevel").value;
+ if(!nome)throw Error("Informe o nome da avaliação para identificar corretamente os resultados.");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(data))throw Error("Informe a data da avaliação.");
+ const etapas={fundamental:"Ensino Fundamental",medio:"Ensino Médio",tecnico:"Ensino Técnico"};
+ const id=JSON.stringify([AXISEngine.normalizarNome(nome),data,etapa,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
+ return {id,nome,data,etapa,etapaLabel:etapas[etapa]||etapa,total,label:nome+" · "+data+" · "+(etapas[etapa]||etapa)};
+}
+function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type;}
 function parseSubjectRanges(text,total){
  const ranges=[];
  String(text||"").split(/\r?\n/).forEach(line=>{
@@ -202,15 +246,95 @@ function parseRoster(text){
  });
  return names;
 }
+function renderReaderResult(entry,showRedo){
+ const result=entry.result,student=entry.student,assessment=entry.assessment;
+ r$("readerScore").textContent=result.acertos+"/"+result.total+" acertos";
+ r$("readerSummary").textContent=assessment.label+" · "+(student.call?"Chamada "+student.call+" · ":"")+student.name+" · "+result.emBranco+" em branco · "+result.duvidosas+" duvidosas/duplas.";
+ const subjectBody=r$("readerSubjectRows");subjectBody.replaceChildren();
+ (result.disciplinas||[]).forEach(d=>{
+  const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td"),z=document.createElement("td");
+  a.textContent=d.nome;b.textContent=d.questoes;z.textContent=d.acertos;tr.append(a,b,z);subjectBody.appendChild(tr);
+ });
+ const tbody=r$("readerRows");tbody.replaceChildren();
+ (result.itens||[]).forEach(item=>{
+  const tr=document.createElement("tr"),q=document.createElement("td"),answer=document.createElement("td"),state=document.createElement("td");
+  q.textContent=String(item.questao).padStart(2,"0");answer.textContent=item.resposta||"—";
+  state.textContent=item.estado==="LIDA"?(item.correta?"Correta":"Incorreta"):item.estado==="EM_BRANCO"?"Em branco":"Conferir marcação";
+  tr.append(q,answer,state);tbody.appendChild(tr);
+ });
+ readerState.currentRecordId=entry.id;
+ r$("readerRedo").style.display=showRedo?"inline-flex":"none";
+ r$("readerResult").classList.add("show");
+}
+function renderSavedEntry(entry,showRedo=true){
+ if(!entry)return;
+ renderReaderResult(entry,showRedo);
+ readerSay("Resultado recuperado do histórico local. Ele ainda não foi enviado ao SIAP.","success");
+}
+function refreshReadingHistory(preferredAssessmentId){
+ const entries=readReadingHistory().sort((a,b)=>String(b.readAt||"").localeCompare(String(a.readAt||"")));
+ const filter=r$("historyFilter"),previous=preferredAssessmentId||filter.value,assessments=new Map();
+ entries.forEach(entry=>{
+  if(!assessments.has(entry.assessment.id))assessments.set(entry.assessment.id,{...entry.assessment,quantidade:0});
+  assessments.get(entry.assessment.id).quantidade++;
+ });
+ filter.replaceChildren();
+ if(!assessments.size){
+  const option=document.createElement("option");option.value="";option.textContent="Nenhuma avaliação registrada";filter.appendChild(option);filter.disabled=true;
+ }else{
+  filter.disabled=false;
+  assessments.forEach(assessment=>{
+   const option=document.createElement("option");option.value=assessment.id;
+   option.textContent=assessment.label+" ("+assessment.quantidade+")";filter.appendChild(option);
+  });
+  filter.value=assessments.has(previous)?previous:assessments.keys().next().value;
+ }
+ const selected=filter.value,visible=entries.filter(entry=>entry.assessment.id===selected),tbody=r$("historyRows");
+ tbody.replaceChildren();
+ visible.forEach(entry=>{
+  const tr=document.createElement("tr"),student=document.createElement("td"),score=document.createElement("td"),subjects=document.createElement("td"),date=document.createElement("td"),action=document.createElement("td");
+  student.textContent=(entry.student.call?"Chamada "+entry.student.call+" — ":"")+entry.student.name;
+  score.textContent=entry.result.acertos+"/"+entry.result.total;
+  subjects.textContent=(entry.result.disciplinas||[]).map(d=>d.nome+": "+d.acertos+"/"+d.questoes).join(" · ");
+  date.textContent=entry.readAt?new Date(entry.readAt).toLocaleString("pt-BR"):"—";
+  const button=document.createElement("button");button.type="button";button.className="reader-btn secondary";button.textContent="VER";
+  button.addEventListener("click",()=>{
+   const studentIndex=readerState.students.findIndex(item=>item.key===entry.student.key);
+   if(studentIndex>=0)r$("readerStudent").value=String(studentIndex);
+   renderSavedEntry(entry,true);
+   r$("readerResult").scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+  action.appendChild(button);tr.append(student,score,subjects,date,action);tbody.appendChild(tr);
+ });
+ r$("historySummary").textContent=entries.length+" leitura(s) guardada(s) em "+assessments.size+" avaliação(ões). O histórico pertence a este navegador e dispositivo.";
+ r$("historyEmpty").style.display=visible.length?"none":"block";
+ r$("historyEmpty").textContent=entries.length?"Não há estudantes registrados nesta avaliação.":"Nenhuma leitura registrada ainda.";
+}
+function previewExistingForSelectedStudent(){
+ const idx=r$("readerStudent").value;
+ if(idx===""){r$("readerResult").classList.remove("show");readerState.currentRecordId=null;return;}
+ try{
+  const total=Number(r$("readerCount").value),key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,"");
+  if(!r$("readerEvaluation").value.trim()||key.length!==total||!r$("readerDate").value)return;
+  const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges),student=readerState.students[Number(idx)];
+  const id=makeRecordId(assessment.id,student.key),entry=readReadingHistory().find(item=>item.id===id);
+  if(entry)renderSavedEntry(entry,true);
+  else{r$("readerResult").classList.remove("show");readerState.currentRecordId=id;}
+ }catch(_error){}
+}
 restoreAssessmentConfig();
-["readerEvaluation","readerLevel","readerCount","readerKey","readerSubjects"].forEach(id=>r$(id).addEventListener("change",saveAssessmentConfig));
+["readerEvaluation","readerDate","readerLevel","readerCount","readerKey","readerSubjects"].forEach(id=>{
+ r$(id).addEventListener("change",()=>{saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();});
+});
+r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
+r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
 r$("loadRoster").addEventListener("click",()=>{
  const names=parseRoster(r$("rosterText").value);
- if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes copiada do SIAP ou linhas no formato “1 - Nome”.","error");return}
+ if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes copiada do SIAP ou linhas no formato “1 - Nome”.","error");return;}
  readerState.students=names;
  const sel=r$("readerStudent");sel.replaceChildren();
  const prompt=document.createElement("option");prompt.value="";prompt.textContent="Selecione o estudante";sel.appendChild(prompt);
- names.forEach((x,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(option)});
+ names.forEach((x,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(option);});
  sel.disabled=false;
  readerSay(names.length+" estudantes carregados. Selecione o estudante cujo cartão será lido.","success");
 });
@@ -225,7 +349,6 @@ r$("readerPhoto").addEventListener("change",event=>{
   r$("readerPhotoWrap").querySelectorAll(".reader-pin").forEach(x=>x.remove());
   r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
   r$("readerCalibrate").textContent="MARCAR OS 4 CANTOS DA FOLHA";
-  r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
   r$("readerHelp").textContent="Toque nos quatro cantos da folha na ordem indicada. Use a borda do papel, não a borda da imagem. Mantenha a folha inteira visível e na vertical.";
   readerSay("Foto carregada. Marque os quatro cantos da folha para corrigir a perspectiva e localizar as bolhas automaticamente.","info");
  };
@@ -234,11 +357,10 @@ r$("readerPhoto").addEventListener("change",event=>{
 });
 r$("readerCalibrate").addEventListener("click",()=>{
  if(!readerState.image)return;
- if(readerState.corners.length===4){r$("readerRun").disabled=false;readerSay("Folha calibrada. Confira o gabarito e faça a leitura.","success");return}
+ if(readerState.corners.length===4){r$("readerRun").disabled=false;readerSay("Folha calibrada. Confira o gabarito e faça a leitura.","success");return;}
  readerState.calibrating=true;
- const n=readerState.corners.length+1;
+ const n=readerState.corners.length+1,labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
  r$("readerCalibrate").textContent="MARQUE O CANTO "+n+"/4";
- const labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
  readerSay("Toque no canto "+labels[n-1]+" da folha.","info");
 });
 r$("readerImage").addEventListener("click",event=>{
@@ -246,10 +368,9 @@ r$("readerImage").addEventListener("click",event=>{
  const point=AXISCardReader.pontoImagem(event,r$("readerImage"));readerState.corners.push(point);
  const marker=document.createElement("span");marker.className="reader-pin";
  marker.style.left=(point.x*100)+"%";marker.style.top=(point.y*100)+"%";r$("readerPhotoWrap").appendChild(marker);
- const n=readerState.corners.length;
+ const n=readerState.corners.length,labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
  if(n<4){
   r$("readerCalibrate").textContent="MARQUE O CANTO "+(n+1)+"/4";
-  const labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
   readerSay("Canto "+n+" registrado. Agora marque o canto "+labels[n]+".","info");
  }else{
   readerState.calibrating=false;r$("readerCalibrate").textContent="FOLHA CALIBRADA";
@@ -258,43 +379,43 @@ r$("readerImage").addEventListener("click",event=>{
  }
 });
 r$("readerRedo").addEventListener("click",()=>{
- const idx=r$("readerStudent").value;if(idx==="")return;
- const student=readerState.students[Number(idx)];readerState.results.delete(student.key);
+ const recordId=readerState.currentRecordId;if(!recordId)return;
+ readerState.authorizedReplacement=recordId;readerState.results.delete(recordId);
  r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
- readerSay("Nova leitura autorizada para este estudante. Fotografe novamente e confira as marcações.","info");
+ readerSay("Substituição autorizada. O resultado anterior será mantido até a nova leitura ser concluída.","info");
 });
 r$("readerRun").addEventListener("click",()=>{
  try{
   const idx=r$("readerStudent").value;if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
-  const student=readerState.students[Number(idx)];
-  const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
-  if(!r$("readerEvaluation").value.trim())throw Error("Informe o nome da avaliação para identificar corretamente os resultados.");
-  saveAssessmentConfig();
+  const student=readerState.students[Number(idx)],key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
   if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo comporta de 1 a 40 questões.");
   if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
   if(readerState.corners.length!==4)throw Error("Marque os quatro cantos da folha antes da leitura.");
-  if(readerState.results.has(student.key)){r$("readerRedo").style.display="inline-flex";throw Error("Este estudante já tem uma leitura nesta sessão. Confira o resultado; para substituir, use “Autorizar nova leitura”.");}
-  const ranges=parseSubjectRanges(r$("readerSubjects").value,total);
-  const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total});
-  const corrected=AXISCardReader.corrigir(answers,key);
+  const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges);
+  saveAssessmentConfig();
+  const recordId=makeRecordId(assessment.id,student.key),existing=readReadingHistory().find(item=>item.id===recordId),authorized=readerState.authorizedReplacement===recordId;
+  if(readerState.results.has(recordId)||(existing&&!authorized)){
+   if(existing)renderSavedEntry(existing,true);else r$("readerRedo").style.display="inline-flex";
+   readerState.currentRecordId=recordId;
+   throw Error("Este estudante já tem resultado nesta avaliação. Confira o registro; para substituir, use “Autorizar substituição desta leitura”.");
+  }
+  const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total}),corrected=AXISCardReader.corrigir(answers,key);
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
-  readerState.results.set(student.key,corrected);
-  r$("readerRedo").style.display="none";r$("readerScore").textContent=corrected.acertos+"/"+total+" acertos";
-  r$("readerSummary").textContent=(student.call?"Chamada "+student.call+" · ":"")+student.name+" · "+corrected.emBranco+" em branco · "+corrected.duvidosas+" duvidosas/duplas.";
-  const subjectBody=r$("readerSubjectRows");subjectBody.replaceChildren();
-  corrected.disciplinas.forEach(d=>{const tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td"),z=document.createElement("td");a.textContent=d.nome;b.textContent=d.questoes;z.textContent=d.acertos;tr.append(a,b,z);subjectBody.appendChild(tr)});
-  const tbody=r$("readerRows");tbody.replaceChildren();
-  corrected.itens.forEach(item=>{
-   const tr=document.createElement("tr"),q=document.createElement("td"),answer=document.createElement("td"),state=document.createElement("td");
-   q.textContent=String(item.questao).padStart(2,"0");answer.textContent=item.resposta||"—";
-   state.textContent=item.estado==="LIDA"?(item.correta?"Correta":"Incorreta"):item.estado==="EM_BRANCO"?"Em branco":"Conferir marcação";
-   tr.append(q,answer,state);tbody.appendChild(tr);
-  });
-  r$("readerResult").classList.add("show");
-  readerSay("Leitura concluída para "+student.name+": "+corrected.acertos+" acertos no total, distribuídos por disciplina na tabela. Confira as questões sinalizadas. O resultado ainda não foi enviado ao SIAP.","success");
- }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error")}
+  const entry={
+   id:recordId,assessment,student:{key:student.key,name:student.name,call:student.call||""},
+   result:{total:corrected.total,acertos:corrected.acertos,emBranco:corrected.emBranco,duvidosas:corrected.duvidosas,disciplinas:corrected.disciplinas,itens:corrected.itens.map(item=>({questao:item.questao,resposta:item.resposta,estado:item.estado,correta:item.correta}))},
+   readAt:new Date().toISOString()
+  };
+  const saved=persistReadingEntry(entry);
+  readerState.results.set(recordId,entry);readerState.authorizedReplacement=null;
+  renderReaderResult(entry,false);refreshReadingHistory(assessment.id);
+  readerSay(saved
+   ?"Leitura concluída para "+student.name+": "+corrected.acertos+" acertos. Resultado guardado no histórico deste dispositivo. Confira as questões sinalizadas; nada foi enviado ao SIAP."
+   :"Leitura concluída, mas o navegador não conseguiu gravar o histórico. Confira o espaço disponível no dispositivo. Nada foi enviado ao SIAP.",
+   saved?"success":"error");
+ }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error");}
 });
-
+refreshReadingHistory();
 console.info("AXIS 0.1 iniciado.");
 </script>
 </body></html>
