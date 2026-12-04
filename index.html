@@ -47,6 +47,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 .reader-result table{font-size:12px}
 .reader-result .state{font-size:11px;color:var(--muted)}
 .reader-note{margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
+.qr-scan-panel{display:none;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}.qr-scan-panel.show{display:block}.qr-video{display:block;width:100%;max-height:48vh;object-fit:contain;background:#0b1726;border-radius:8px}.reader-manual-roster{margin-top:12px;color:var(--muted);font-size:11px}.reader-manual-roster summary{cursor:pointer;font-weight:750;color:var(--navy)}
 @media(max-width:600px){
  main{width:calc(100% - 20px);margin:18px auto 35px}
  .card{padding:15px;border-radius:14px}
@@ -65,13 +66,26 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 
 <section class="card reader-card" id="mobileReader">
  <div class="head"><h2>Leitura do cartão pelo celular</h2><span class="tag">CÂMERA DO CELULAR</span></div>
- <p class="help">Use o celular para fotografar o cartão-resposta. Primeiro carregue a lista da turma copiada do SIAP, selecione o estudante e informe o gabarito desta avaliação.</p>
- <p class="reader-note">Modelo ativo: cartão SEDUC com duas colunas de 20 questões. Para outros layouts de cartão, será necessário configurar um modelo próprio.</p>
+ <p class="help">No computador, abra a turma no SIAP e o AXIS Bridge. No celular, toque em importar pelo QR Code para receber automaticamente a turma, a etapa, o bimestre e a disciplina. Depois selecione o estudante e fotografe o cartão.</p>
+ <p class="reader-note">A transferência por QR ocorre diretamente entre as telas, sem enviar a lista de estudantes a um servidor.</p>
  <div class="reader-field">
-  <label for="rosterText">Lista de estudantes da turma (copie do SIAP e cole aqui)</label>
-  <textarea id="rosterText" style="min-height:92px" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
-  <div class="reader-actions"><button type="button" class="reader-btn secondary" id="loadRoster">CARREGAR LISTA DA TURMA</button></div>
+  <label>Conexão automática com a turma do SIAP</label>
+  <div class="reader-actions"><button type="button" class="reader-btn" id="scanSiapQr">IMPORTAR TURMA DO SIAP (QR)</button></div>
+  <div id="qrScanPanel" class="qr-scan-panel">
+   <video id="qrVideo" class="qr-video" playsinline muted></video>
+   <p id="qrScanStatus" class="reader-note" aria-live="polite">Aponte a câmera para o QR Code exibido no computador.</p>
+   <button type="button" class="reader-btn secondary" id="stopQrScan">FECHAR CÂMERA</button>
+  </div>
+  <p id="readerRosterStatus" class="reader-note">Nenhuma turma importada ainda.</p>
  </div>
+ <details class="reader-manual-roster">
+  <summary>Alternativa manual — colar a lista da turma</summary>
+  <div class="reader-field" style="margin-top:10px">
+   <label for="rosterText">Lista de estudantes</label>
+   <textarea id="rosterText" style="min-height:92px" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
+   <div class="reader-actions"><button type="button" class="reader-btn secondary" id="loadRoster">CARREGAR LISTA MANUALMENTE</button></div>
+  </div>
+ </details>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Avaliação (nome pré-cadastrado)</label><select id="readerEvaluation" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione a avaliação</option></select></div>
   <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
