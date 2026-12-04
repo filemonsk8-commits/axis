@@ -21,11 +21,11 @@
 - [x] Análise contínua de luminosidade, contraste, bordas, movimento e nitidez (variância do Laplaciano).
 - [x] Bloqueio de captura em condições extremas de exposição e baixa nitidez.\n- [x] Espera de estabilidade antes da captura automática, ampliada para 1,7 segundo.
 - [x] Captura automática após 1,4 segundo de estabilidade.
-- [x] Envio automático da imagem capturada ao leitor OMR existente.
+- [x] Envio automático da imagem capturada ao leitor OMR existente.\n- [x] Coordenadas de amostragem OMR recalculadas para o recorte interno de 5%, mantendo os centros das bolhas alinhados ao cartão original.
 - [x] Disparo automático da correção sem botão adicional.
 - [x] Remoção da calibração manual por quatro toques.
 - [x] Remoção do botão de QR que dependia de uma tela de computador.
-- [x] Atualização da versão do cache PWA para `axis-shell-v21`.
+- [x] Atualização da versão do cache PWA para `axis-shell-v22`.
 - [x] Correção do ciclo de animação: ao pausar/encerrar a câmera, a análise não agenda novos ciclos.\n- [x] Compilação sintática do JavaScript inline sem erros após as alterações.
 
 ### Ainda pendente — não marcar como concluído antes de validar
@@ -44,7 +44,7 @@
 
 ### Prioridade 2 — Gabaritos e correção por disciplina
 
-- [ ] Conferir todos os modelos de cartão da SEDUC Goiás.
+- [x] Conferir visualmente o cartão de Ciências Humanas da 1ª série enviado: 40 questões em duas colunas de 20.\n- [x] Registrar para esse modelo a distribuição Filosofia 1–5, Geografia 6–20, História 21–35 e Sociologia 36–40.\n- [ ] Conferir todos os demais modelos de cartão da SEDUC Goiás.
 - [ ] Validar a quantidade de questões por etapa e bloco.
 - [ ] Validar a posição numérica das questões de cada disciplina.
 - [ ] Testar a separação dos acertos por disciplina.
@@ -67,5 +67,5 @@
 
 - 2026-12-04 — Criada a câmera com moldura, captura por estabilidade e correção automática inicial.
 - 2026-12-04 — Removida da tela principal a transferência QR que exigia computador.
-- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.\n- 2026-12-04 — Melhorado o enquadramento para acompanhar a moldura, solicitada câmera vertical, adicionado bloqueio por nitidez/exposição e corrigido o ciclo da câmera ao pausar.
+- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.\n- 2026-12-04 — Melhorado o enquadramento para acompanhar a moldura, solicitada câmera vertical, adicionado bloqueio por nitidez/exposição e corrigido o ciclo da câmera ao pausar.\n- 2026-12-04 — Conferido o cartão de Ciências Humanas da 1ª série e ajustadas as coordenadas OMR para o recorte interno da câmera.
 
