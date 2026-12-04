@@ -162,6 +162,10 @@ td,th{padding:12px 13px}
  <div class="head"><h2>Gabarito e leitor do cartão</h2><span class="tag">CÂMERA DO CELULAR</span></div>
  <p class="help">Selecione a avaliação e o estudante, marque o gabarito tocando nas bolinhas e inicie a leitura automática pela câmera.</p>
  <p class="reader-note">A leitura é processada localmente no celular. O resultado fica no histórico deste dispositivo; o salvamento oficial no SIAP continua sob controle do professor.</p>
+ <div class="reader-camera-actions">
+   <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
+   <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
+  </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Avaliação (nome pré-cadastrado)</label><select id="readerEvaluation" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione a avaliação</option></select></div>
   <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
