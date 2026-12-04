@@ -12,6 +12,8 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Leitor de cartão-resposta incluído na tela principal do aplicativo instalável.
 - Fotografia pelo seletor de câmera do celular (câmera traseira quando suportada) ou escolha de foto.
 - O professor cola a lista da turma copiada do SIAP e seleciona o estudante antes da leitura.
+- A extensão lê automaticamente, na turma aberta no SIAP, a lista de estudantes, a disciplina e, quando disponível nos controles selecionados, a etapa, série/ano, ano letivo, bimestre e turno.
+- O AXIS atualiza a leitura da turma quando a janela do aplicativo volta a ficar ativa, útil após trocar a turma ou a disciplina no SIAP.
 - Gabarito e quantidade de questões configuráveis.
 - O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
 - Calibração manual pelos quatro cantos da folha; corrige a perspectiva antes da amostragem.
