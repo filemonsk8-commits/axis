@@ -364,10 +364,129 @@ function parseRoster(text){
   if(match)row=match[2].trim();else row=row.split(/\t/)[0].trim();
   if(!row||/^(estudante|estudantes|aluno|alunos|nome|chamada|nº|numero)$/i.test(row)||/^\d+$/.test(row))return;
   const normalized=AXISEngine.normalizarNome(row),id=(call?call+"|":"")+normalized;
-  if(normalized&&!seen.has(id)){seen.add(id);names.push({name:row,key:id,call});}
+  const transferido=/\((?:transferid[oa]|inativo)\)\s*$/i.test(row);
+  if(normalized&&!seen.has(id)){seen.add(id);names.push({name:row,key:id,call,transferido});}
  });
  return names;
 }
+
+function preencherListaLeitores(names,source){
+ readerState.students=names;
+ const select=r$("readerStudent");select.replaceChildren();
+ const prompt=document.createElement("option");prompt.value="";prompt.textContent="Selecione o estudante";select.appendChild(prompt);
+ names.forEach((student,index)=>{
+  if(student.transferido)return;
+  const option=document.createElement("option");
+  option.value=String(index);
+  option.textContent=(student.call?student.call+" — ":"")+student.name;
+  select.appendChild(option);
+ });
+ select.disabled=select.options.length<=1;
+ const transferidos=names.filter(student=>student.transferido).length;
+ r$("readerResult").classList.remove("show");
+ readerState.currentRecordId=null;readerState.authorizedReplacement=null;
+ r$("readerRosterStatus").textContent=names.length+" estudantes recebidos"+(transferidos?" · "+transferidos+" transferidos excluídos da seleção":"")+" · origem: "+source+".";
+ readerSay(names.length+" estudantes carregados. Selecione o aluno cujo cartão será lido.","success");
+}
+function identificarBlocoPorDisciplina(etapa,disciplina){
+ if(!disciplina||!["fundamental","medio"].includes(etapa))return "";
+ const nome=AXISEngine.normalizarDisciplina(disciplina);
+ if(["linguaportuguesa","ingles","educacaofisica","arte"].includes(nome))return "linguagens";
+ if(nome==="matematica")return "matematica";
+ if(["historia","geografia","filosofia","sociologia"].includes(nome))return "humanas";
+ if(["ciencias","biologia","quimica","fisica"].includes(nome))return "natureza";
+ return "";
+}
+function processarQrSiap(rawValue){
+ const prefix="AXIS1:";
+ if(typeof rawValue!=="string"||!rawValue.startsWith(prefix))throw Error("Este QR Code não é uma transferência de turma do AXIS.");
+ const binary=atob(rawValue.slice(prefix.length));
+ const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+ const pacote=JSON.parse(new TextDecoder().decode(bytes));
+ if(!pacote||pacote.v!==1||!Array.isArray(pacote.s)||pacote.s.length<1||pacote.s.length>250)throw Error("O conteúdo do QR Code está inválido ou incompleto.");
+ const idade=Date.now()-Number(pacote.ts||0);
+ if(!Number.isFinite(idade)||idade<0||idade>6*60*60*1000)throw Error("Este QR Code expirou. Atualize a turma no computador e escaneie o novo código.");
+ const vistos=new Set();
+ const students=pacote.s.map(item=>{
+  if(!Array.isArray(item)||item.length<2)return null;
+  const call=String(item[0]??"").trim(),name=String(item[1]??"").trim(),transferido=Number(item[2])===1;
+  if(!name||!/^\d{1,3}$/.test(call))return null;
+  const key=call+"|"+AXISEngine.normalizarNome(name);
+  if(vistos.has(key))return null;
+  vistos.add(key);
+  return {call,name,key,transferido};
+ }).filter(Boolean);
+ if(!students.length)throw Error("Não encontrei estudantes válidos no QR Code.");
+ preencherListaLeitores(students,"SIAP por QR Code");
+
+ const context=pacote.x||{},discipline=pacote.d?.n||"";
+ readerState.siapContext={...context,disciplina:discipline,fingerprint:String(pacote.f||"")};
+ if(["fundamental","medio","tecnico"].includes(context.e)){
+  r$("readerLevel").value=context.e;
+  populateEvaluationOptions();
+ }
+ if([1,2,3,4].includes(Number(context.b)))r$("readerBimester").value=String(context.b);
+
+ const block=identificarBlocoPorDisciplina(context.e,discipline);
+ if(block){
+  populateEvaluationOptions(block);
+  applyBlockModel(block,"siap");
+ }else{
+  saveAssessmentConfig();
+ }
+ const labels=[];
+ if(context.serie)labels.push(context.serie);
+ if(context.anoLetivo)labels.push("Ano "+context.anoLetivo);
+ if(context.b)labels.push(context.b+"º Bimestre");
+ if(discipline)labels.push("Disciplina "+discipline);
+ if(block)labels.push("bloco "+block+" selecionado automaticamente");
+ else labels.push("bloco não identificado automaticamente");
+ r$("readerRosterStatus").textContent=students.length+" estudantes do SIAP importados · "+labels.join(" · ")+".";
+ r$("qrScanStatus").textContent="Turma importada com sucesso.";
+ return {students:students.length,block,context};
+}
+let qrStream=null,qrTimer=null,qrBusy=false;
+function stopQrCamera(){
+ if(qrTimer){clearInterval(qrTimer);qrTimer=null;}
+ qrBusy=false;
+ if(qrStream){qrStream.getTracks().forEach(track=>track.stop());qrStream=null;}
+ const video=r$("qrVideo");
+ if(video){video.pause();video.srcObject=null;}
+ r$("qrScanPanel").classList.remove("show");
+}
+async function iniciarLeituraQrSiap(){
+ try{
+  if(!("BarcodeDetector" in window))throw Error("Este navegador não oferece leitura de QR pela câmera. Abra o AXIS no Chrome atualizado do celular.");
+  if(!navigator.mediaDevices?.getUserMedia)throw Error("A câmera não está disponível. Abra o AXIS pelo endereço HTTPS no navegador.");
+  const detector=new BarcodeDetector({formats:["qr_code"]});
+  const video=r$("qrVideo");
+  r$("qrScanPanel").classList.add("show");
+  r$("qrScanStatus").textContent="Solicitando acesso à câmera…";
+  qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  video.srcObject=qrStream;
+  await video.play();
+  r$("qrScanStatus").textContent="Aponte a câmera para o QR Code exibido na tela do computador.";
+  qrTimer=setInterval(async()=>{
+   if(qrBusy||!qrStream||video.readyState<2)return;
+   qrBusy=true;
+   try{
+    const codes=await detector.detect(video);
+    const code=codes.find(item=>String(item.rawValue||"").startsWith("AXIS1:"));
+    if(code){
+     stopQrCamera();
+     const result=processarQrSiap(code.rawValue);
+     readerSay(result.students+" estudantes importados automaticamente do SIAP.","success");
+    }
+   }catch(error){
+    r$("qrScanStatus").textContent=error.message||"Não foi possível ler o QR Code.";
+   }finally{qrBusy=false;}
+  },300);
+ }catch(error){
+  stopQrCamera();
+  readerSay(error.message||"Não foi possível iniciar a câmera.","error");
+ }
+}
+
 function renderReaderResult(entry,showRedo){
  const result=entry.result,student=entry.student,assessment=entry.assessment;
  r$("readerScore").textContent=result.acertos+"/"+result.total+" acertos";
@@ -484,14 +603,16 @@ r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("hist
 r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
 r$("loadRoster").addEventListener("click",()=>{
  const names=parseRoster(r$("rosterText").value);
- if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes copiada do SIAP ou linhas no formato “1 - Nome”.","error");return;}
- readerState.students=names;
- const sel=r$("readerStudent");sel.replaceChildren();
- const prompt=document.createElement("option");prompt.value="";prompt.textContent="Selecione o estudante";sel.appendChild(prompt);
- names.forEach((x,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(x.call?x.call+" — ":"")+x.name;sel.appendChild(option);});
- sel.disabled=false;
- readerSay(names.length+" estudantes carregados. Selecione o estudante cujo cartão será lido.","success");
+ if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes ou linhas no formato “1 - Nome”.","error");return;}
+ preencherListaLeitores(names,"lista manual");
 });
+r$("scanSiapQr").addEventListener("click",iniciarLeituraQrSiap);
+r$("stopQrScan").addEventListener("click",()=>{
+ stopQrCamera();
+ r$("qrScanStatus").textContent="Leitura por QR encerrada.";
+});
+window.addEventListener("pagehide",stopQrCamera);
+
 r$("readerPhoto").addEventListener("change",event=>{
  const photo=event.target.files?.[0];if(!photo)return;
  if(readerState.objectUrl)URL.revokeObjectURL(readerState.objectUrl);
