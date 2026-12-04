@@ -775,7 +775,7 @@ function parseDelimitedRoster(text,delimiter){
   if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;continue;}
   if(ch==='"'){quoted=true;continue;}
   if(ch===delimiter){row.push(field);field="";continue;}
-  if(ch==="\\n"||ch==="\\r"){if(ch==="\\r"&&text[i+1]==="\\n")i++;row.push(field);rows.push(row);row=[];field="";continue;}
+  if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(field);rows.push(row);row=[];field="";continue;}
   field+=ch;
  }
  row.push(field);if(row.some(value=>value.trim()))rows.push(row);
@@ -787,13 +787,13 @@ function importarArquivoTurma(file){
  const extension=(file.name.split(".").pop()||"").toLowerCase();
  if(!["csv","tsv","txt"].includes(extension)){readerSay("Formato não reconhecido. Use CSV, TSV ou TXT. Para Excel, salve como CSV.","error");return;}
  file.text().then(raw=>{
-  const clean=raw.replace(/^\\uFEFF/,"");
-  const sample=clean.split(/\\r?\\n/).slice(0,5).join("\\n");
-  const counts=[",",";","\\t"].map(delimiter=>({delimiter,count:(sample.match(new RegExp(delimiter==="\\t"?"\\\\t":delimiter===";"?";":",","g"))||[]).length}));
-  const delimiter=extension==="tsv"?"\\t":counts.sort((a,b)=>b.count-a.count)[0].delimiter;
+  const clean=raw.replace(/^\uFEFF/,"");
+  const sample=clean.split(/\r?\n/).slice(0,5).join("\n");
+  const counts=[",",";","\t"].map(delimiter=>({delimiter,count:(sample.match(new RegExp(delimiter==="\t"?"\\\t":delimiter===";"?";":",","g"))||[]).length}));
+  const delimiter=extension==="tsv"?"\t":counts.sort((a,b)=>b.count-a.count)[0].delimiter;
   const rows=parseDelimitedRoster(clean,delimiter).filter(row=>row.some(cell=>cell.trim()));
   if(!rows.length)throw Error("O arquivo está vazio.");
-  const normalize=value=>AXISEngine.normalizarNome(String(value||"").replace(/^\\s*["']|["']\\s*$/g,""));
+  const normalize=value=>AXISEngine.normalizarNome(String(value||"").replace(/^\s*["']|["']\s*$/g,""));
   const first=rows[0].map(normalize);
   const nameHeaders=["nome","estudante","aluno","nomecompleto","nomedoestudante"];
   const nameIndex=first.findIndex(value=>nameHeaders.includes(value.replace(/[^a-z]/g,"")));
@@ -809,9 +809,9 @@ function importarArquivoTurma(file){
    const suffix=status?" (transferido)":"";
    lines.push((call?call+" - ":"")+name+suffix);
   }
-  const parsed=parseRoster(lines.join("\\n"));
+  const parsed=parseRoster(lines.join("\n"));
   if(!parsed.length)throw Error("Não encontrei nomes na primeira coluna ou na coluna “Nome/Estudante”.");
-  r$("rosterText").value=lines.join("\\n");
+  r$("rosterText").value=lines.join("\n");
   readerSay(parsed.length+" estudantes importados para a lista. Confira e toque em “SALVAR TURMA E LISTA” para guardar neste celular.", "success");
  }).catch(error=>readerSay(error.message||"Não foi possível ler o arquivo.", "error"))
  .finally(()=>{r$("rosterFile").value="";});
