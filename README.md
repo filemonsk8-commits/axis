@@ -2,7 +2,7 @@
 
 **Assistente de Lançamento** — ferramenta direta para organizar resultados de avaliações e preparar o lançamento no SIAP.
 
-## Regra atual do produto — celular בלבד
+## Regra atual do produto — celular
 
 O AXIS será utilizado exclusivamente pelo celular. A câmera do próprio aparelho fará a leitura dos cartões-resposta. Não exigir computador, extensão de Chrome ou Violentmonkey no fluxo do professor. O SIAP será integrado numa etapa posterior, também com foco no uso móvel.
 
@@ -15,13 +15,13 @@ Não criar assistentes longos, telas de cadastro, calibração por toques nos ca
 - Câmera traseira aberta dentro do PWA, com moldura fixa para posicionar a folha.
 - Captura automática após detectar papel no enquadramento e estabilidade da imagem; não exige tocar nos cantos nem apertar o botão de foto.
 - A moldura usa proporção aproximada de folha A4 e funciona como referência geométrica para a leitura; o cartão precisa ficar inteiro e alinhado dentro dela.
-- A lista de estudantes pode ser importada automaticamente por QR Code a partir do SIAP; a colagem manual permanece como alternativa. O professor seleciona o estudante antes da leitura.
+- O professor seleciona o estudante antes da leitura; até a integração móvel com o SIAP, a lista é carregada manualmente no próprio celular.
 - A antiga transferência de turma por QR Code dependia do AXIS Bridge no computador e não faz parte do fluxo móvel definido atualmente.
-- A importação por QR leva etapa, série, ano letivo, bimestre, turno, disciplina, nomes, chamadas e situação de transferência; alunos transferidos não ficam disponíveis para seleção.
+- A antiga importação por QR/desktop foi retirada da tela principal para não exigir outro equipamento.
 - Quando a disciplina e a etapa são identificadas, o AXIS móvel pré-seleciona automaticamente o bloco/avaliação e carrega a distribuição de disciplinas e a quantidade de questões.
-- Se o navegador móvel não oferecer `BarcodeDetector`, a leitura por QR exige abrir o PWA em um Chrome atualizado com permissão de câmera.
-- A extensão lê automaticamente, na turma aberta no SIAP, a lista de estudantes, a disciplina e, quando disponível nos controles selecionados, a etapa, série/ano, ano letivo, bimestre e turno.
-- O AXIS atualiza a leitura da turma quando a janela do aplicativo volta a ficar ativa, útil após trocar a turma ou a disciplina no SIAP.
+
+
+
 - Gabarito e quantidade de questões configuráveis.
 - O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
 - A calibração manual pelos quatro cantos foi substituída pela moldura automática. A versão atual usa o enquadramento fixo e ainda precisa de validação física com cartões reais; correção de perspectiva livre não está validada.
