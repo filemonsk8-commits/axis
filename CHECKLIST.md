@@ -113,3 +113,14 @@
 - [x] Limitar o arquivo a 2 MB e processá-lo localmente, sem enviar a lista para servidor.
 - [x] Atualizar cache do PWA para v25.
 - [ ] Testar importação com arquivos reais exportados do Excel/Google Planilhas no Android.
+
+
+## Feedback visual do leitor (04/12/2026)
+- [x] Criar painel de progresso visível com etapa, percentual e descrição.
+- [x] Mostrar estados de abertura da câmera, procura do cartão, estabilização, captura e leitura das marcações.
+- [x] Informar que o cartão foi detectado e orientar a manter o celular parado.
+- [x] Mostrar conclusão com total de acertos e orientação para conferir dúvidas.
+- [x] Mostrar erro ou pausa como estado explícito, em vez de deixar a interface sem explicação.
+- [x] Atualizar cache PWA para v26.
+- [x] Validar sintaxe do JavaScript inline após as alterações.
+- [ ] Testar a sequência visual em Android real e ajustar o texto/tempo conforme a experiência.
