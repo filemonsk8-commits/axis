@@ -397,11 +397,21 @@ function identificarBlocoPorDisciplina(etapa,disciplina){
  if(["ciencias","biologia","quimica","fisica"].includes(nome))return "natureza";
  return "";
 }
-function processarQrSiap(rawValue){
- const prefix="AXIS1:";
- if(typeof rawValue!=="string"||!rawValue.startsWith(prefix))throw Error("Este QR Code não é uma transferência de turma do AXIS.");
- const binary=atob(rawValue.slice(prefix.length));
- const bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+async function processarQrSiap(rawValue){
+ if(typeof rawValue!=="string")throw Error("Este QR Code não é uma transferência de turma do AXIS.");
+ let bytes;
+ if(rawValue.startsWith("AXIS1Z:")){
+  if(typeof DecompressionStream!=="function")throw Error("Este navegador não oferece a descompactação necessária. Atualize o Chrome do celular.");
+  const binary=atob(rawValue.slice(7));
+  const packed=Uint8Array.from(binary,char=>char.charCodeAt(0));
+  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+ }else if(rawValue.startsWith("AXIS1:")){
+  const binary=atob(rawValue.slice(6));
+  bytes=Uint8Array.from(binary,char=>char.charCodeAt(0));
+ }else{
+  throw Error("Este QR Code não é uma transferência de turma do AXIS.");
+ }
  const pacote=JSON.parse(new TextDecoder().decode(bytes));
  if(!pacote||pacote.v!==1||!Array.isArray(pacote.s)||pacote.s.length<1||pacote.s.length>250)throw Error("O conteúdo do QR Code está inválido ou incompleto.");
  const idade=Date.now()-Number(pacote.ts||0);
@@ -478,7 +488,7 @@ async function iniciarLeituraQrSiap(){
     const code=codes.find(item=>String(item.rawValue||"").startsWith("AXIS1:"));
     if(code){
      stopQrCamera();
-     const result=processarQrSiap(code.rawValue);
+     const result=await processarQrSiap(code.rawValue);
      readerSay(result.students+" estudantes importados automaticamente do SIAP.","success");
     }
    }catch(error){
