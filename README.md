@@ -2,17 +2,21 @@
 
 **Assistente de Lançamento** — ferramenta direta para organizar resultados de avaliações e preparar o lançamento no SIAP.
 
-## Regra do produto
+## Regra atual do produto — celular בלבד
 
-O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resultados e prepara os campos elegíveis. Não criar assistentes longos, telas de cadastro, confirmação aluno por aluno ou menus que atrasem o lançamento.
+O AXIS será utilizado exclusivamente pelo celular. A câmera do próprio aparelho fará a leitura dos cartões-resposta. Não exigir computador, extensão de Chrome ou Violentmonkey no fluxo do professor. O SIAP será integrado numa etapa posterior, também com foco no uso móvel.
+
+Não criar assistentes longos, telas de cadastro, calibração por toques nos cantos, confirmação aluno por aluno ou menus que atrasem a leitura.
 
 ## Versões
 
 ### AXIS PWA 0.2 — leitor pelo celular
 - Leitor de cartão-resposta incluído na tela principal do aplicativo instalável.
-- Fotografia pelo seletor de câmera do celular (câmera traseira quando suportada) ou escolha de foto.
+- Câmera traseira aberta dentro do PWA, com moldura fixa para posicionar a folha.
+- Captura automática após detectar papel no enquadramento e estabilidade da imagem; não exige tocar nos cantos nem apertar o botão de foto.
+- A moldura usa proporção aproximada de folha A4 e funciona como referência geométrica para a leitura; o cartão precisa ficar inteiro e alinhado dentro dela.
 - A lista de estudantes pode ser importada automaticamente por QR Code a partir do SIAP; a colagem manual permanece como alternativa. O professor seleciona o estudante antes da leitura.
-- O professor pode importar a turma diretamente do SIAP pelo QR Code exibido no AXIS Bridge do computador; no celular, a câmera recebe a lista e o contexto sem copiar/colar nem usar servidor intermediário.
+- A antiga transferência de turma por QR Code dependia do AXIS Bridge no computador e não faz parte do fluxo móvel definido atualmente.
 - A importação por QR leva etapa, série, ano letivo, bimestre, turno, disciplina, nomes, chamadas e situação de transferência; alunos transferidos não ficam disponíveis para seleção.
 - Quando a disciplina e a etapa são identificadas, o AXIS móvel pré-seleciona automaticamente o bloco/avaliação e carrega a distribuição de disciplinas e a quantidade de questões.
 - Se o navegador móvel não oferecer `BarcodeDetector`, a leitura por QR exige abrir o PWA em um Chrome atualizado com permissão de câmera.
@@ -20,7 +24,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - O AXIS atualiza a leitura da turma quando a janela do aplicativo volta a ficar ativa, útil após trocar a turma ou a disciplina no SIAP.
 - Gabarito e quantidade de questões configuráveis.
 - O modelo atual mapeia até 40 questões em duas colunas de 20; para avaliações com até 20 questões usa somente a primeira coluna.
-- Calibração manual pelos quatro cantos da folha; corrige a perspectiva antes da amostragem.
+- A calibração manual pelos quatro cantos foi substituída pela moldura automática. A versão atual usa o enquadramento fixo e ainda precisa de validação física com cartões reais; correção de perspectiva livre não está validada.
 - Modelo específico para o cartão SEDUC de 40 questões enviado: duas colunas de 20; avaliações com até 20 questões usam a coluna esquerda.
 - Distribuição automática das disciplinas por bloco e etapa: Fundamental (Linguagens, Matemática, Ciências Humanas e Ciências da Natureza) e Médio (Linguagens, Matemática e suas Tecnologias, CHSA e Ciências da Natureza e suas Tecnologias).
 - Nome da avaliação selecionado em catálogo pré-cadastrado, sem campo de digitação: as opções são geradas conforme a etapa e a área/bloco. A seleção preenche automaticamente bloco, quantidade de questões e disciplinas. No Ensino Técnico, há uma opção própria porque o modelo depende do curso.
@@ -28,7 +32,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Ajustes manuais de intervalos são guardados no dispositivo e reaplicados nas próximas avaliações do mesmo bloco.
 - Calcula e exibe os acertos separadamente por disciplina, além do total geral; não converte acertos em nota ou percentual.
 - Correção local no navegador; resultados não são enviados a um servidor.
-- Leitura experimental: cartões precisam de enquadramento e iluminação adequados; marcações duplas/duvidosas e questões em branco são sinalizadas.
+- Leitura experimental: a captura automática exige enquadramento e iluminação adequados; marcações duplas/duvidosas e questões em branco são sinalizadas. A detecção automática de estabilidade ainda precisa ser testada em diferentes celulares e condições de luz.
 - O leitor móvel ainda não marca presença nem envia notas ao SIAP. É necessário integrar a comunicação com a página do SIAP e confirmar a liberação do campo antes de preparar notas.
 
 ### AXIS Web 0.1
@@ -72,15 +76,16 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 
 - `bridge/qrcode-generator.js` é a biblioteca qrcode-generator de Kazuhiko Arase, distribuída sob licença MIT. O código é executado localmente na página da extensão para criar o QR de transferência.
 
-## Fluxo do professor
+## Fluxo atual de leitura no celular
 
-1. Abra a turma e a disciplina no SIAP.
-2. Clique no ícone da extensão: o AXIS abre em uma aba própria, em tela completa. Não há botão dentro do SIAP.
-3. Cole os resultados ou importe o arquivo EvalBee.
-4. O AXIS associa os estudantes e prepara os campos elegíveis.
-5. Confira os totais, porcentagens e pendências e salve manualmente no SIAP.
+1. Abra o AXIS instalado no celular.
+2. Carregue a lista de estudantes e selecione o estudante correspondente ao cartão.
+3. Configure a avaliação e o gabarito.
+4. Inicie a câmera traseira e posicione a folha inteira dentro da moldura.
+5. O AXIS aguarda a imagem estabilizar, captura automaticamente e lê as marcações.
+6. Confira os acertos gerais e por disciplina; questões duvidosas permanecem sinalizadas.
 
-Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não administra várias turmas.
+A integração com o SIAP ainda não está concluída. O fluxo legado de extensão/desktop está fora da arquitetura atual e não deve ser usado como requisito para a leitura móvel.
 
 ## Arquivos principais
 
