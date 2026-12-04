@@ -97,7 +97,7 @@ th{font-size:13px}
 td,th{padding:12px 13px}
 .reader-camera-caption{font-size:14px}
 .reader-manual-roster summary{font-size:15px}
-.reader-key-grid{display:grid;gap:7px;margin-top:10px}
+.reader-key-grid{display:grid;gap:7px;margin-top:10px}.key-progress{height:10px;margin:8px 0 12px}.key-progress span{display:block;height:100%;width:0;background:#2563eb;border-radius:99px;transition:width .2s ease}
 .reader-key-row{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:7px;align-items:center}
 .reader-key-number{font-weight:850;color:var(--navy);text-align:center;font-size:15px}
 .reader-key-choice{min-height:43px;border:2px solid #d6e0eb;border-radius:50%;background:#fff;color:#25415f;font-weight:850;font-size:16px;cursor:pointer}
@@ -126,10 +126,7 @@ td,th{padding:12px 13px}
 <main>
 <section><div class="eyebrow">Central de lançamento</div><h1>Leitura de cartões pelo celular</h1><p class="intro">Posicione o cartão no enquadramento do celular. O AXIS captura e corrige automaticamente quando a imagem estiver estável.</p></section>
 
-<section class="card reader-card" id="mobileReader">
- <div class="head"><h2>Leitura do cartão pelo celular</h2><span class="tag">CÂMERA DO CELULAR</span></div>
- <p class="help">Use o AXIS no próprio celular. Selecione o estudante, abra a câmera e posicione o cartão dentro da moldura. A captura e a leitura acontecem automaticamente.</p>
- <p class="reader-note">A leitura do cartão é processada localmente no celular. A integração com o SIAP será tratada em uma etapa posterior, também voltada ao uso móvel.</p>
+<section class="card" id="readerRosterSection" style="margin-top:18px">
  <div class="reader-roster-box">
   <h3>Cadastro de turmas e estudantes</h3>
   <p class="reader-note">Cadastre a turma uma vez e mantenha a lista salva neste celular. Você pode adicionar nomes individualmente ou colar a relação completa.</p>
@@ -159,6 +156,12 @@ td,th{padding:12px 13px}
   <p id="readerRosterStatus" class="reader-note">Nenhuma turma carregada ainda.</p>
   <button type="button" class="reader-btn secondary" id="loadRoster" style="width:100%;margin-top:8px">CARREGAR LISTA SEM SALVAR</button>
  </div>
+</section>
+
+<section class="card reader-card" id="mobileReader" style="margin-top:18px">
+ <div class="head"><h2>Gabarito e leitor do cartão</h2><span class="tag">CÂMERA DO CELULAR</span></div>
+ <p class="help">Selecione a avaliação e o estudante, marque o gabarito tocando nas bolinhas e inicie a leitura automática pela câmera.</p>
+ <p class="reader-note">A leitura é processada localmente no celular. O resultado fica no histórico deste dispositivo; o salvamento oficial no SIAP continua sob controle do professor.</p>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Avaliação (nome pré-cadastrado)</label><select id="readerEvaluation" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione a avaliação</option></select></div>
   <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
@@ -171,6 +174,7 @@ td,th{padding:12px 13px}
  <div class="reader-field" style="margin-top:12px">
   <label>Cadastro do gabarito — toque na bolinha da alternativa correta</label>
   <p class="reader-note" id="readerKeyProgress">Nenhuma resposta marcada.</p>
+  <div class="reader-progress-track key-progress"><span id="readerKeyProgressBar"></span></div>
   <div id="readerKeyGrid" class="reader-key-grid" aria-label="Alternativas do gabarito"></div>
   <input id="readerKey" type="hidden" value="">
  </div>
@@ -386,8 +390,9 @@ function renderAnswerKey(){
   });
   grid.appendChild(row);
  }
- const marked=answers.filter(Boolean).length;
- progress.textContent=marked+" de "+total+" respostas marcadas"+(marked===total?" · gabarito completo":" · toque em uma alternativa por questão");
+ const marked=answers.filter(Boolean).length,percent=Math.round(marked/total*100);
+ progress.textContent=marked+" de "+total+" respostas marcadas · "+percent+"%"+(marked===total?" · gabarito completo":" · toque em uma alternativa por questão");
+ const bar=r$("readerKeyProgressBar");if(bar)bar.style.width=percent+"%";
 }
 function saveAssessmentConfig(){
  const config={avaliacao:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,bloco:r$("readerBlock").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
@@ -1012,9 +1017,12 @@ r$("readerRun").addEventListener("click",async()=>{
    readerState.currentRecordId=recordId;
    throw Error("Este estudante já tem resultado nesta avaliação. Confira o registro; para substituir, use “Autorizar substituição desta leitura”.");
   }
-  readerProgress("Analisando respostas",88,"Lendo as bolhas das "+total+" questões e comparando com o gabarito…",true);
+  readerProgress("Analisando respostas",84,"Lendo 0 de "+total+" questões. O avanço acompanha a quantidade configurada.",true);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total}),corrected=AXISCardReader.corrigir(answers,key);
+  const answers=await AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{
+   questoes:total,
+   onProgress:(done,quantity)=>readerProgress("Analisando respostas",84+Math.round(done/quantity*14),"Lendo "+done+" de "+quantity+" questões ("+Math.round(done/quantity*100)+"%).",true)
+  }),corrected=AXISCardReader.corrigir(answers,key);
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
    id:recordId,assessment,student:{key:student.key,name:student.name,call:student.call||""},
