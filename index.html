@@ -73,6 +73,38 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 .reader-camera-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 @media(max-width:600px){.reader-camera-wrap{width:min(100%,390px)}.reader-camera-actions{grid-template-columns:1fr}}
 
+
+/* Acessibilidade: tipografia ampliada e controles confortáveis no celular. */
+body{font-size:17px}
+.intro{font-size:16px}
+.eyebrow{font-size:12px}
+.head h2,.rhead h2{font-size:19px}
+.help,.reader-note,.next,.status{font-size:15px;line-height:1.6}
+.tag,.count{font-size:13px}
+.reader-field label{font-size:16px}
+.reader-field input,.reader-field select,.reader-field textarea,
+input,select,textarea{font-size:17px}
+.reader-btn,.file,.install{font-size:15px;min-height:50px}
+.reader-result table,table{font-size:15px}
+th{font-size:13px}
+td,th{padding:12px 13px}
+.reader-camera-caption{font-size:14px}
+.reader-manual-roster summary{font-size:15px}
+.reader-roster-box{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#f8fbff}
+.reader-roster-box h3{font-size:18px;margin:0 0 8px;color:var(--navy)}
+.reader-roster-box .reader-field{margin-top:10px}
+.reader-roster-box input,.reader-roster-box select,.reader-roster-box textarea{font-size:17px;min-height:48px}
+.reader-roster-box textarea{min-height:140px}
+.reader-roster-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.reader-roster-actions button{min-height:50px}
+@media(max-width:600px){
+ body{font-size:17px}
+ .intro{font-size:16px}
+ .help,.reader-note{font-size:15px}
+ .reader-field label{font-size:16px}
+ .reader-field input,.reader-field select,.reader-field textarea{font-size:17px}
+ .reader-roster-actions{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -84,19 +116,30 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  <div class="head"><h2>Leitura do cartão pelo celular</h2><span class="tag">CÂMERA DO CELULAR</span></div>
  <p class="help">Use o AXIS no próprio celular. Selecione o estudante, abra a câmera e posicione o cartão dentro da moldura. A captura e a leitura acontecem automaticamente.</p>
  <p class="reader-note">A leitura do cartão é processada localmente no celular. A integração com o SIAP será tratada em uma etapa posterior, também voltada ao uso móvel.</p>
- <div class="reader-field">
-  <label>Turma e estudantes</label>
-  <p class="reader-note">A leitura da turma diretamente pelo SIAP será integrada em uma etapa posterior para funcionar no próprio celular. Por enquanto, carregue a relação de estudantes abaixo.</p>
-  <p id="readerRosterStatus" class="reader-note">Nenhuma lista carregada ainda.</p>
- </div>
- <details class="reader-manual-roster">
-  <summary>Alternativa manual — colar a lista da turma</summary>
-  <div class="reader-field" style="margin-top:10px">
-   <label for="rosterText">Lista de estudantes</label>
-   <textarea id="rosterText" style="min-height:92px" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
-   <div class="reader-actions"><button type="button" class="reader-btn secondary" id="loadRoster">CARREGAR LISTA MANUALMENTE</button></div>
+ <div class="reader-roster-box">
+  <h3>Cadastro de turmas e estudantes</h3>
+  <p class="reader-note">Cadastre a turma uma vez e mantenha a lista salva neste celular. Você pode adicionar nomes individualmente ou colar a relação completa.</p>
+  <div class="reader-field">
+   <label for="readerClassName">Nome da turma</label>
+   <input id="readerClassName" type="text" autocomplete="off" placeholder="Ex.: 1ª Série A — Matutino">
   </div>
- </details>
+  <div class="reader-field">
+   <label for="readerClassSelect">Turmas já cadastradas neste celular</label>
+   <select id="readerClassSelect"><option value="">Selecione uma turma cadastrada</option></select>
+  </div>
+  <div class="reader-field">
+   <label for="readerNewStudent">Adicionar um estudante</label>
+   <input id="readerNewStudent" type="text" autocomplete="off" placeholder="Nome completo do estudante">
+   <div class="reader-roster-actions"><button type="button" class="reader-btn secondary" id="addRosterStudent">ADICIONAR NOME</button><button type="button" class="reader-btn" id="saveClassRoster">SALVAR TURMA E LISTA</button></div>
+  </div>
+  <div class="reader-field">
+   <label for="rosterText">Lista de estudantes — um por linha</label>
+   <textarea id="rosterText" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
+   <p class="reader-note">Também aceita lista numerada ou nomes copiados de uma planilha. Os nomes marcados como (transferido) ou (inativo) não aparecem para leitura.</p>
+  </div>
+  <p id="readerRosterStatus" class="reader-note">Nenhuma turma carregada ainda.</p>
+  <button type="button" class="reader-btn secondary" id="loadRoster" style="width:100%;margin-top:8px">CARREGAR LISTA SEM SALVAR</button>
+ </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Avaliação (nome pré-cadastrado)</label><select id="readerEvaluation" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione a avaliação</option></select></div>
   <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
@@ -639,6 +682,51 @@ r$("readerSubjects").addEventListener("input",()=>{
 });
 r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
 r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
+const ROSTER_STORAGE_KEY="axis-mobile-rosters-v1";
+function readSavedRosters(){
+ try{const data=JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY)||"{}");return data&&typeof data==="object"?data:{};}
+ catch(_error){return {};}
+}
+function refreshRosterClasses(selected){
+ const select=r$("readerClassSelect"),rosters=readSavedRosters();
+ select.replaceChildren(new Option("Selecione uma turma cadastrada",""));
+ Object.keys(rosters).sort((a,b)=>a.localeCompare(b,"pt-BR")).forEach(name=>select.add(new Option(name,name)));
+ if(selected&&rosters[selected])select.value=selected;
+}
+function loadRosterClass(name){
+ const rosters=readSavedRosters(),roster=rosters[name];
+ if(!roster)return;
+ r$("readerClassName").value=name;
+ r$("rosterText").value=roster.names||"";
+ const parsed=parseRoster(roster.names||"");
+ preencherListaLeitores(parsed,"turma salva neste celular");
+}
+function saveRosterClass(){
+ const name=r$("readerClassName").value.trim(),raw=r$("rosterText").value.trim();
+ if(!name){readerSay("Digite o nome da turma antes de salvar.","error");r$("readerClassName").focus();return;}
+ const names=parseRoster(raw);
+ if(!names.length){readerSay("Inclua pelo menos um estudante para salvar a turma.","error");r$("rosterText").focus();return;}
+ const rosters=readSavedRosters();
+ rosters[name]={names:raw,updatedAt:new Date().toISOString()};
+ try{localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(rosters));}
+ catch(_error){readerSay("Não foi possível salvar neste aparelho. Verifique o espaço disponível no navegador.","error");return;}
+ refreshRosterClasses(name);preencherListaLeitores(names,"cadastro local: "+name);
+ readerSay("Turma "+name+" salva neste celular com "+names.length+" estudantes.","success");
+}
+r$("readerClassSelect").addEventListener("change",()=>{const name=r$("readerClassSelect").value;if(name)loadRosterClass(name);});
+r$("addRosterStudent").addEventListener("click",()=>{
+ const input=r$("readerNewStudent"),name=input.value.trim();
+ if(!name){readerSay("Digite o nome do estudante.","error");input.focus();return;}
+ const current=r$("rosterText").value.trim();
+ r$("rosterText").value=(current?current+"\n":"")+name;
+ input.value="";input.focus();
+ readerSay("Nome adicionado à lista. Salve a turma para manter o cadastro neste celular.","info");
+});
+r$("saveClassRoster").addEventListener("click",saveRosterClass);
+refreshRosterClasses();
+const lastRosterClass=localStorage.getItem("axis-mobile-last-roster-v1");
+if(lastRosterClass&&readSavedRosters()[lastRosterClass]){refreshRosterClasses(lastRosterClass);loadRosterClass(lastRosterClass);}
+r$("readerClassSelect").addEventListener("change",()=>{const name=r$("readerClassSelect").value;if(name)localStorage.setItem("axis-mobile-last-roster-v1",name);});
 r$("loadRoster").addEventListener("click",()=>{
  const names=parseRoster(r$("rosterText").value);
  if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes ou linhas no formato “1 - Nome”.","error");return;}
