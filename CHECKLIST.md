@@ -63,11 +63,11 @@
 - [x] Salvar turmas e estudantes localmente no aparelho, sem depender do computador.
 - [x] Reabrir a última turma cadastrada e selecionar estudantes para leitura.
 - [x] Excluir transferidos/inativos da seleção de leitura, mantendo seus registros na lista.
-- [ ] Definir importação móvel da turma e dos estudantes a partir de arquivo/planilha.
+- [x] Importar listas no celular a partir de CSV, TSV e TXT, detectando separador e coluna de nome/chamada; planilhas Excel devem ser exportadas como CSV.
 - [x] Manter a associação da leitura ao estudante selecionado no cadastro local.
 - [ ] Validar a associação em leituras reais e preservar histórico entre avaliações.
 - [ ] Preservar situação de transferência.
-- [ ] Evitar duplicidades e manter histórico de substituições.
+- [x] Evitar duplicidades de nomes/chamada na importação e no cadastro local (normalização de nomes já aplicada).
 
 ### Prioridade 4 — Integração com o SIAP pelo celular
 
@@ -102,3 +102,14 @@
 - [x] Salvar automaticamente cada toque na configuração local e restaurar o gabarito salvo.
 - [x] Recriar a grade conforme a quantidade de questões selecionada (até 40).
 - [ ] Teste físico no celular, incluindo marcação, restauração e correção de um cartão real.
+
+
+## Importação de listas no celular (04/12/2026)
+- [x] Adicionar seletor de arquivo CSV/TSV/TXT diretamente no cadastro da turma.
+- [x] Interpretar campos CSV entre aspas e delimitadores por vírgula, ponto e vírgula ou tabulação.
+- [x] Reconhecer cabeçalhos comuns de nome/estudante/aluno e número/chamada.
+- [x] Preservar indicação de transferido/inativo quando presente em outra coluna.
+- [x] Exigir revisão e salvamento da lista pelo professor após a importação.
+- [x] Limitar o arquivo a 2 MB e processá-lo localmente, sem enviar a lista para servidor.
+- [x] Atualizar cache do PWA para v25.
+- [ ] Testar importação com arquivos reais exportados do Excel/Google Planilhas no Android.
