@@ -79,7 +79,7 @@
       : "Lista de estudantes identificada. A etapa, a série ou a disciplina não foram reconhecidas com segurança nesta tela.";
   }
 
-  function gerarQrParaCelular(response) {
+  async function gerarQrParaCelular(response) {
     const painel = $("mobileTransfer");
     const destino = $("classQr");
     const status = $("shareQrStatus");
@@ -115,7 +115,19 @@
       };
       if (!pacote.s.length) throw new Error("A turma não contém estudantes para compartilhar.");
 
-      const texto = "AXIS1:" + btoa(unescape(encodeURIComponent(JSON.stringify(pacote))));
+      const bytesOriginais = new TextEncoder().encode(JSON.stringify(pacote));
+      let bytesQr = bytesOriginais;
+      let prefixo = "AXIS1:";
+      if (typeof CompressionStream === "function") {
+        const stream = new Blob([bytesOriginais]).stream().pipeThrough(new CompressionStream("gzip"));
+        bytesQr = new Uint8Array(await new Response(stream).arrayBuffer());
+        prefixo = "AXIS1Z:";
+      }
+      let binario = "";
+      for (let inicio = 0; inicio < bytesQr.length; inicio += 0x8000) {
+        binario += String.fromCharCode(...bytesQr.subarray(inicio, inicio + 0x8000));
+      }
+      const texto = prefixo + btoa(binario);
       const qr = qrcode(0, "L");
       qr.addData(texto, "Byte");
       qr.make();
@@ -164,7 +176,7 @@
       roster = response;
       preencherSeletorAlunos(response.alunos || []);
       exibirContextoSIAP(response);
-      gerarQrParaCelular(response);
+      await gerarQrParaCelular(response);
 
       const contexto = response.contexto || {};
       const identificacao = contexto.serie || contexto.etapaLabel || "";
