@@ -174,6 +174,7 @@ const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl
 const r$=id=>document.getElementById(id);
 const CONFIG_KEY="axis-assessment-config-v1";
 const HISTORY_KEY="axis-reading-history-v1";
+const SUBJECT_OVERRIDES_KEY="axis-subject-overrides-v1";
 
 const BLOCK_MODELS={
  fundamental:[
@@ -200,21 +201,37 @@ function populateBlockOptions(selected=""){
 function getBlockModel(id=r$("readerBlock").value){
  return (BLOCK_MODELS[r$("readerLevel").value]||[]).find(model=>model.id===id)||null;
 }
+function readSubjectOverrides(){
+ try{
+  const data=JSON.parse(localStorage.getItem(SUBJECT_OVERRIDES_KEY)||"{}");
+  return data&&typeof data==="object"&&!Array.isArray(data)?data:{};
+ }catch(_error){return {};}
+}
+function saveSubjectOverride(){
+ const block=r$("readerBlock").value;
+ if(!block)return;
+ const key=r$("readerLevel").value+":"+block,overrides=readSubjectOverrides();
+ overrides[key]=r$("readerSubjects").value;
+ try{localStorage.setItem(SUBJECT_OVERRIDES_KEY,JSON.stringify(overrides));}catch(error){console.warn("AXIS: não foi possível guardar o modelo de disciplinas.",error);}
+}
 function applyBlockModel(id,source="selection"){
  const model=getBlockModel(id);
  if(!model)return false;
  r$("readerBlock").value=model.id;
  r$("readerCount").value=String(model.total);
- r$("readerSubjects").value=model.ranges.map(range=>range[0]+": "+range[1]+"-"+range[2]).join("\n");
+ const override=readSubjectOverrides()[r$("readerLevel").value+":"+model.id];
+ r$("readerSubjects").value=typeof override==="string"?override:model.ranges.map(range=>range[0]+": "+range[1]+"-"+range[2]).join("\n");
  readerState.subjectsManuallyEdited=false;
  readerState.blockAutoDetected=source==="title";
  const note=r$("readerSubjectNote");
- if(model.verified){
+ if(typeof override==="string"){
+  note.textContent="Modelo de disciplinas já ajustado anteriormente neste dispositivo e reaplicado automaticamente.";
+ }else if(model.verified){
   note.textContent=model.id==="humanas"&&r$("readerLevel").value==="medio"
    ?"Distribuição preenchida pelo modelo de Ciências Humanas da prova de 40 questões já conferida no gabarito que você forneceu. O AXIS separa automaticamente os acertos de Filosofia, Geografia, História e Sociologia."
    :"Distribuição automática de componente único conforme o Caderno Orientador SEDUC/GO 2026. Não é necessário dividir as questões entre disciplinas.";
  }else{
-  note.textContent="Distribuição inicial preenchida com as quantidades do Caderno Orientador SEDUC/GO 2026 e a sequência em que os componentes aparecem no quadro. Como o documento informa quantidades, mas não fixa a ordem numérica da folha, confira o primeiro gabarito deste bloco. Depois, ajuste o intervalo se necessário.";
+  note.textContent="Distribuição inicial preenchida com as quantidades do Caderno Orientador SEDUC/GO 2026 e a sequência em que os componentes aparecem no quadro. Como o documento informa quantidades, mas não fixa a ordem numérica da folha, confira o primeiro gabarito deste bloco. Depois, ajuste uma vez; o AXIS guardará seu modelo para as próximas avaliações.";
  }
  saveAssessmentConfig();
  previewExistingForSelectedStudent();
@@ -415,8 +432,9 @@ r$("readerBlock").addEventListener("change",()=>{
 });
 r$("readerSubjects").addEventListener("input",()=>{
  readerState.subjectsManuallyEdited=true;
- r$("readerSubjectNote").textContent="Distribuição editada manualmente. O AXIS utilizará exatamente estes intervalos na correção.";
+ r$("readerSubjectNote").textContent="Distribuição editada. O AXIS usará estes intervalos e guardará este modelo para as próximas avaliações do mesmo bloco.";
  saveAssessmentConfig();
+ saveSubjectOverride();
 });
 r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
 r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
