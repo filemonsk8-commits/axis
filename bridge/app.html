@@ -17,6 +17,7 @@ main{width:min(920px,calc(100% - 32px));margin:30px auto;padding:0 0 28px}
 .dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;flex:none}
 .dot.ok{background:#16a34a}.dot.bad{background:#dc2626}
 .connection-text{font-size:11px;font-weight:750;color:var(--navy)}
+.context-panel{background:#edf3fa;border:1px solid #d9e4f0;border-radius:9px;padding:9px 11px;margin:-2px 0 12px;color:#334c68;font-size:10px;line-height:1.55}.context-panel strong{color:var(--navy)}
 .small{font-size:10px;color:var(--muted);margin-top:2px}
 label.heading{display:block;font-size:12px;font-weight:800;color:var(--navy);margin:11px 0 7px}
 textarea{width:100%;min-height:230px;resize:vertical;border:1px solid #d4deea;border-radius:10px;padding:11px;background:#fff;color:var(--ink);outline:none;font:11px/1.55 ui-monospace,Consolas,monospace}
@@ -56,11 +57,12 @@ footer{width:min(920px,calc(100% - 32px));margin:0 auto;padding:0 0 22px;text-al
 <span id="dot" class="dot"></span>
 <div><div id="connectionText" class="connection-text">Verificando turma do SIAP…</div><div id="connectionSub" class="small">A turma aberta será identificada automaticamente.</div></div>
 </div>
+<div id="classContext" class="context-panel" aria-live="polite">Aguardando identificação automática da etapa, série, bimestre e disciplina do SIAP.</div>
 
 
 <section class="summary show" id="cardSection" style="margin-top:16px">
   <div class="summary-title">Leitor de cartão-resposta · experimental</div>
-  <div class="small">Selecione o estudante no SIAP antes de fotografar. A leitura não identifica o aluno pela imagem.</div>
+  <div class="small">A lista abaixo vem diretamente da turma aberta no SIAP. Selecione o estudante antes de fotografar; a imagem não identifica o aluno.</div>
   <label class="heading" for="cardStudent">Estudante selecionado</label>
   <select id="cardStudent" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff"></select>
   <label class="heading" for="questionCount">Quantidade de questões desta avaliação</label>\n  <input id="questionCount" type="number" min="1" max="100" value="40" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px">\n  <label class="heading" for="answerKey">Gabarito (uma alternativa por questão, na ordem)</label>
