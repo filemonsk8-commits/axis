@@ -423,7 +423,7 @@ function processarQrSiap(rawValue){
  readerState.siapContext={...context,disciplina:discipline,fingerprint:String(pacote.f||"")};
  if(["fundamental","medio","tecnico"].includes(context.e)){
   r$("readerLevel").value=context.e;
-  populateEvaluationOptions();
+  populateEvaluationOptions(context.e==="tecnico"?"tecnico_custom":"");
  }
  if([1,2,3,4].includes(Number(context.b)))r$("readerBimester").value=String(context.b);
 
@@ -435,13 +435,17 @@ function processarQrSiap(rawValue){
   saveAssessmentConfig();
  }
  const labels=[];
+ const etapaLabels={fundamental:"Ensino Fundamental",medio:"Ensino Médio",tecnico:"Ensino Técnico"};
+ if(etapaLabels[context.e])labels.push(etapaLabels[context.e]);
  if(context.serie)labels.push(context.serie);
  if(context.anoLetivo)labels.push("Ano "+context.anoLetivo);
  if(context.b)labels.push(context.b+"º Bimestre");
  if(discipline)labels.push("Disciplina "+discipline);
- if(block)labels.push("bloco "+block+" selecionado automaticamente");
+ if(block)labels.push("bloco selecionado automaticamente");
+ else if(context.e==="tecnico")labels.push("selecione o curso/modelo técnico");
  else labels.push("bloco não identificado automaticamente");
- r$("readerRosterStatus").textContent=students.length+" estudantes do SIAP importados · "+labels.join(" · ")+".";
+ const transferidos=students.filter(student=>student.transferido).length;
+ r$("readerRosterStatus").textContent=students.length+" estudantes do SIAP importados"+(transferidos?" · "+transferidos+" transferidos excluídos":"")+" · "+labels.join(" · ")+".";
  r$("qrScanStatus").textContent="Turma importada com sucesso.";
  return {students:students.length,block,context};
 }
