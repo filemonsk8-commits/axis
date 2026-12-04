@@ -17,16 +17,21 @@
 
 - [x] Interface de câmera traseira com `getUserMedia`.
 - [x] Moldura visual vertical com proporção aproximada de folha A4.
-- [x] Corte central da imagem para a área de enquadramento.\n- [x] Recorte acompanha a moldura útil (margem interna de 5%), preservando a proporção do cartão no modelo OMR.\n- [x] Solicitação de resolução e proporção vertical para a câmera traseira, com foco contínuo quando o aparelho oferece suporte.
+- [x] Corte central da imagem para a área de enquadramento.
+- [x] Recorte acompanha a moldura útil (margem interna de 5%), preservando a proporção do cartão no modelo OMR.
+- [x] Solicitação de resolução e proporção vertical para a câmera traseira, com foco contínuo quando o aparelho oferece suporte.
 - [x] Análise contínua de luminosidade, contraste, bordas, movimento e nitidez (variância do Laplaciano).
-- [x] Bloqueio de captura em condições extremas de exposição e baixa nitidez.\n- [x] Espera de estabilidade antes da captura automática, ampliada para 1,7 segundo.
+- [x] Bloqueio de captura em condições extremas de exposição e baixa nitidez.
+- [x] Espera de estabilidade antes da captura automática, ampliada para 1,7 segundo.
 - [x] Captura automática após 1,4 segundo de estabilidade.
-- [x] Envio automático da imagem capturada ao leitor OMR existente.\n- [x] Coordenadas de amostragem OMR recalculadas para o recorte interno de 5%, mantendo os centros das bolhas alinhados ao cartão original.
+- [x] Envio automático da imagem capturada ao leitor OMR existente.
+- [x] Coordenadas de amostragem OMR recalculadas para o recorte interno de 5%, mantendo os centros das bolhas alinhados ao cartão original.
 - [x] Disparo automático da correção sem botão adicional.
 - [x] Remoção da calibração manual por quatro toques.
 - [x] Remoção do botão de QR que dependia de uma tela de computador.
-- [x] Atualização da versão do cache PWA para `axis-shell-v22`.
-- [x] Correção do ciclo de animação: ao pausar/encerrar a câmera, a análise não agenda novos ciclos.\n- [x] Compilação sintática do JavaScript inline sem erros após as alterações.
+- [x] Atualização da versão do cache PWA para `axis-shell-v23`.
+- [x] Correção do ciclo de animação: ao pausar/encerrar a câmera, a análise não agenda novos ciclos.
+- [x] Compilação sintática do JavaScript inline sem erros após as alterações.
 
 ### Ainda pendente — não marcar como concluído antes de validar
 
@@ -44,15 +49,23 @@
 
 ### Prioridade 2 — Gabaritos e correção por disciplina
 
-- [x] Conferir visualmente o cartão de Ciências Humanas da 1ª série enviado: 40 questões em duas colunas de 20.\n- [x] Registrar para esse modelo a distribuição Filosofia 1–5, Geografia 6–20, História 21–35 e Sociologia 36–40.\n- [ ] Conferir todos os demais modelos de cartão da SEDUC Goiás.
+- [x] Conferir visualmente o cartão de Ciências Humanas da 1ª série enviado: 40 questões em duas colunas de 20.
+- [x] Registrar para esse modelo a distribuição Filosofia 1–5, Geografia 6–20, História 21–35 e Sociologia 36–40.
+- [ ] Conferir todos os demais modelos de cartão da SEDUC Goiás.
 - [ ] Validar a quantidade de questões por etapa e bloco.
 - [ ] Validar a posição numérica das questões de cada disciplina.
 - [ ] Testar a separação dos acertos por disciplina.
 
 ### Prioridade 3 — Turmas e estudantes no celular
 
-- [ ] Definir importação móvel da turma e dos estudantes.
-- [ ] Associar cada leitura ao estudante selecionado.
+- [x] Criar cadastro de turmas diretamente no celular.
+- [x] Adicionar estudantes individualmente ou colar uma lista completa.
+- [x] Salvar turmas e estudantes localmente no aparelho, sem depender do computador.
+- [x] Reabrir a última turma cadastrada e selecionar estudantes para leitura.
+- [x] Excluir transferidos/inativos da seleção de leitura, mantendo seus registros na lista.
+- [ ] Definir importação móvel da turma e dos estudantes a partir de arquivo/planilha.
+- [x] Manter a associação da leitura ao estudante selecionado no cadastro local.
+- [ ] Validar a associação em leituras reais e preservar histórico entre avaliações.
 - [ ] Preservar situação de transferência.
 - [ ] Evitar duplicidades e manter histórico de substituições.
 
@@ -63,9 +76,20 @@
 - [ ] Preparar acertos sem acionar o botão oficial SALVAR.
 - [ ] Validar o fluxo real antes de qualquer uso oficial.
 
+## Acessibilidade e cadastro móvel
+
+- [x] Aumentar fontes de textos, campos, botões, tabelas e instruções para leitura confortável no celular.
+- [x] Criar área visível de cadastro de turma e estudantes.
+- [x] Persistir cadastros localmente no navegador do aparelho.
+- [ ] Avaliar contraste e legibilidade em diferentes tamanhos de tela.
+
 ## Histórico desta entrega
 
 - 2026-12-04 — Criada a câmera com moldura, captura por estabilidade e correção automática inicial.
 - 2026-12-04 — Removida da tela principal a transferência QR que exigia computador.
-- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.\n- 2026-12-04 — Melhorado o enquadramento para acompanhar a moldura, solicitada câmera vertical, adicionado bloqueio por nitidez/exposição e corrigido o ciclo da câmera ao pausar.\n- 2026-12-04 — Conferido o cartão de Ciências Humanas da 1ª série e ajustadas as coordenadas OMR para o recorte interno da câmera.
+- 2026-12-04 — Atualizado o cache do PWA e a documentação para a arquitetura móvel.
+- 2026-12-04 — Melhorado o enquadramento para acompanhar a moldura, solicitada câmera vertical, adicionado bloqueio por nitidez/exposição e corrigido o ciclo da câmera ao pausar.
+- 2026-12-04 — Conferido o cartão de Ciências Humanas da 1ª série e ajustadas as coordenadas OMR para o recorte interno da câmera.
 
+
+- 2026-12-04 — Fontes e controles ampliados; criado cadastro local de turmas e estudantes no celular; cache atualizado para v23.
