@@ -18,6 +18,7 @@ main{width:min(920px,calc(100% - 32px));margin:30px auto;padding:0 0 28px}
 .dot.ok{background:#16a34a}.dot.bad{background:#dc2626}
 .connection-text{font-size:11px;font-weight:750;color:var(--navy)}
 .context-panel{background:#edf3fa;border:1px solid #d9e4f0;border-radius:9px;padding:9px 11px;margin:-2px 0 12px;color:#334c68;font-size:10px;line-height:1.55}.context-panel strong{color:var(--navy)}
+.rescan-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-3px 0 12px}.rescan-button{border:1px solid #cbd8e8;border-radius:8px;background:#fff;color:var(--navy);font-size:10px;font-weight:850;padding:9px 11px;cursor:pointer}.rescan-button:hover{background:#edf4fc}
 .share-panel{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;margin:12px 0}.share-panel.show{display:block}.share-title{font-size:12px;font-weight:850;color:var(--navy)}.share-panel p{font-size:10px;color:var(--muted);line-height:1.5}.qr-box{display:flex;justify-content:center;align-items:center;min-height:80px;padding:8px}.qr-box svg{width:min(100%,380px);height:auto;display:block}.qr-box img{max-width:100%;height:auto}.share-panel .small{text-align:center}
 .small{font-size:10px;color:var(--muted);margin-top:2px}
 label.heading{display:block;font-size:12px;font-weight:800;color:var(--navy);margin:11px 0 7px}
@@ -59,6 +60,10 @@ footer{width:min(920px,calc(100% - 32px));margin:0 auto;padding:0 0 22px;text-al
 <div><div id="connectionText" class="connection-text">Verificando turma do SIAP…</div><div id="connectionSub" class="small">A turma aberta será identificada automaticamente.</div></div>
 </div>
 <div id="classContext" class="context-panel" aria-live="polite">Aguardando identificação automática da etapa, série, bimestre e disciplina do SIAP.</div>
+<div class="rescan-row">
+ <button type="button" id="rescanSiap" class="rescan-button">RELER TURMA DO SIAP / GERAR QR</button>
+ <span id="bridgeInjectionStatus" class="small">A integração será ativada automaticamente ao abrir esta extensão sobre o SIAP.</span>
+</div>
 <section id="mobileTransfer" class="share-panel">
  <div class="share-title">Conectar o celular a esta turma</div>
  <p>Abra o AXIS no celular e toque em <strong>IMPORTAR TURMA DO SIAP (QR)</strong>. Aponte a câmera para este código. A lista e os dados da turma são transferidos diretamente entre as telas, sem servidor.</p>
