@@ -85,14 +85,9 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  <p class="help">Use o AXIS no próprio celular. Selecione o estudante, abra a câmera e posicione o cartão dentro da moldura. A captura e a leitura acontecem automaticamente.</p>
  <p class="reader-note">A leitura do cartão é processada localmente no celular. A integração com o SIAP será tratada em uma etapa posterior, também voltada ao uso móvel.</p>
  <div class="reader-field">
-  <label>Conexão automática com a turma do SIAP</label>
-  <div class="reader-actions"><button type="button" class="reader-btn" id="scanSiapQr">IMPORTAR TURMA DO SIAP (QR)</button></div>
-  <div id="qrScanPanel" class="qr-scan-panel">
-   <video id="qrVideo" class="qr-video" playsinline muted></video>
-   <p id="qrScanStatus" class="reader-note" aria-live="polite">Aponte a câmera para o QR Code exibido no computador.</p>
-   <button type="button" class="reader-btn secondary" id="stopQrScan">FECHAR CÂMERA</button>
-  </div>
-  <p id="readerRosterStatus" class="reader-note">Nenhuma turma importada ainda.</p>
+  <label>Turma e estudantes</label>
+  <p class="reader-note">A leitura da turma diretamente pelo SIAP será integrada em uma etapa posterior para funcionar no próprio celular. Por enquanto, carregue a relação de estudantes abaixo.</p>
+  <p id="readerRosterStatus" class="reader-note">Nenhuma lista carregada ainda.</p>
  </div>
  <details class="reader-manual-roster">
   <summary>Alternativa manual — colar a lista da turma</summary>
@@ -649,12 +644,7 @@ r$("loadRoster").addEventListener("click",()=>{
  if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes ou linhas no formato “1 - Nome”.","error");return;}
  preencherListaLeitores(names,"lista manual");
 });
-r$("scanSiapQr").addEventListener("click",iniciarLeituraQrSiap);
-r$("stopQrScan").addEventListener("click",()=>{
- stopQrCamera();
- r$("qrScanStatus").textContent="Leitura por QR encerrada.";
-});
-window.addEventListener("pagehide",stopQrCamera);
+// A antiga importação por QR dependia de uma tela no computador e foi retirada do fluxo móvel.
 
 /* Câmera móvel AXIS — enquadramento fixo, captura e leitura automáticas. */
 let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false;
