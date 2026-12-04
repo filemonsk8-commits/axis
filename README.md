@@ -17,7 +17,7 @@ O professor abre a turma no SIAP, abre o AXIS Bridge, cola ou importa os resulta
 - Calibração manual pelos quatro cantos da folha; corrige a perspectiva antes da amostragem.
 - Modelo específico para o cartão SEDUC de 40 questões enviado: duas colunas de 20; avaliações com até 20 questões usam a coluna esquerda.
 - Distribuição automática das disciplinas por bloco e etapa: Fundamental (Linguagens, Matemática, Ciências Humanas e Ciências da Natureza) e Médio (Linguagens, Matemática e suas Tecnologias, CHSA e Ciências da Natureza e suas Tecnologias).
-- Identifica automaticamente o bloco quando o nome da avaliação contém CHSA/Ciências Humanas, Linguagens, Matemática ou Ciências da Natureza; também oferece seleção direta do bloco.
+- Nome da avaliação selecionado em catálogo pré-cadastrado, sem campo de digitação: as opções são geradas conforme a etapa e a área/bloco. A seleção preenche automaticamente bloco, quantidade de questões e disciplinas. No Ensino Técnico, há uma opção própria porque o modelo depende do curso.
 - Aplica as quantidades de questões previstas no Caderno Orientador SEDUC/GO 2026. A distribuição de CHSA do Ensino Médio usa a sequência já conferida no gabarito fornecido; outros blocos com mais de uma disciplina pedem conferência da ordem numérica no primeiro uso.
 - Ajustes manuais de intervalos são guardados no dispositivo e reaplicados nas próximas avaliações do mesmo bloco.
 - Calcula e exibe os acertos separadamente por disciplina, além do total geral; não converte acertos em nota ou percentual.
