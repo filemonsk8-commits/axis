@@ -182,3 +182,12 @@
 - [x] Manter as configurações de avaliação, estudante e gabarito abaixo dos botões.
 - [x] Atualizar o cache PWA para `axis-shell-v32`.
 - [ ] Conferir a nova posição visual no Android.
+
+
+## Organização da tela de captura (04/12/2026)
+- [x] Mover a área visual da câmera e o indicador de progresso para logo abaixo do cadastro da turma/estudantes.
+- [x] Manter os botões de iniciar e pausar imediatamente acima da visualização da câmera.
+- [x] Deixar avaliação, estudante, quantidade de questões e gabarito abaixo da área de captura.
+- [x] Remover os controles duplicados e confirmar IDs únicos da câmera e do progresso.
+- [x] Atualizar o cache PWA para `axis-shell-v33`.
+- [ ] Confirmar a nova disposição visual no Android após atualização do aplicativo.
