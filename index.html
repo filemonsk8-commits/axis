@@ -78,6 +78,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
   <div class="reader-field"><label for="readerDate">Data da avaliação</label><input id="readerDate" type="date" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;font:14px system-ui"></div>
   <div class="reader-field"><label for="readerLevel">Etapa de ensino</label><select id="readerLevel"><option value="fundamental">Ensino Fundamental</option><option value="medio" selected>Ensino Médio</option><option value="tecnico">Ensino Técnico</option></select></div>
   <div class="reader-field"><label for="readerStudent">Estudante selecionado</label><select id="readerStudent" disabled><option value="">Carregue a lista da turma</option></select></div>
+  <div class="reader-field"><label for="readerBlock">Bloco / área da avaliação</label><select id="readerBlock" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bloco para identificar as disciplinas</option></select></div>
   <div class="reader-field"><label for="readerCount">Quantidade de questões</label><input id="readerCount" type="number" min="1" max="40" value="40"></div>
  </div>
  <div class="reader-field" style="margin-top:12px">
@@ -90,7 +91,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 Geografia: 6-20
 História: 21-35
 Sociologia: 36-40</textarea>
-  <p class="reader-note">Edite conforme o gabarito de cada avaliação. Cada questão deve pertencer a uma única disciplina, sem lacunas ou sobreposição.</p>
+  <p class="reader-note" id="readerSubjectNote">Ao selecionar o bloco, o AXIS preencherá automaticamente as disciplinas e os intervalos. Nos modelos com várias disciplinas, confira a sequência numérica na primeira prova, pois o documento orientador informa o quantitativo, mas não a posição de cada questão no cartão. A distribuição poderá ser ajustada.</p>
  </div>
  <div class="reader-actions">
   <label class="file" for="readerPhoto">FOTOGRAFAR CARTÃO / ESCOLHER FOTO</label>
@@ -169,16 +170,76 @@ $("install").addEventListener("click",async()=>{if(!installPrompt)return;install
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("AXIS offline:",e)));
 
 /* Leitor móvel AXIS — cartão SEDUC de 40 questões, calibrado pelos cantos da folha. */
-const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map(),authorizedReplacement:null,currentRecordId:null};
+const readerState={students:[],image:null,corners:[],calibrating:false,objectUrl:null,results:new Map(),authorizedReplacement:null,currentRecordId:null,subjectsManuallyEdited:false,blockAutoDetected:false};
 const r$=id=>document.getElementById(id);
 const CONFIG_KEY="axis-assessment-config-v1";
 const HISTORY_KEY="axis-reading-history-v1";
+
+const BLOCK_MODELS={
+ fundamental:[
+  {id:"linguagens",label:"Linguagens — 30 questões",total:30,verified:false,ranges:[["Língua Portuguesa",1,15],["Língua Inglesa",16,20],["Educação Física",21,25],["Arte",26,30]]},
+  {id:"matematica",label:"Matemática — 20 questões",total:20,verified:true,ranges:[["Matemática",1,20]]},
+  {id:"humanas",label:"Ciências Humanas — 30 questões",total:30,verified:false,ranges:[["História",1,15],["Geografia",16,30]]},
+  {id:"natureza",label:"Ciências da Natureza — 15 questões",total:15,verified:true,ranges:[["Ciências",1,15]]}
+ ],
+ medio:[
+  {id:"linguagens",label:"Linguagens e suas Tecnologias — 40 questões",total:40,verified:false,ranges:[["Língua Portuguesa",1,20],["Língua Inglesa",21,26],["Educação Física",27,33],["Arte",34,40]]},
+  {id:"matematica",label:"Matemática e suas Tecnologias — 20 questões",total:20,verified:true,ranges:[["Matemática",1,20]]},
+  {id:"humanas",label:"Ciências Humanas e Sociais Aplicadas — 40 questões",total:40,verified:true,ranges:[["Filosofia",1,5],["Geografia",6,20],["História",21,35],["Sociologia",36,40]]},
+  {id:"natureza",label:"Ciências da Natureza e suas Tecnologias — 40 questões",total:40,verified:false,ranges:[["Biologia",1,14],["Química",15,27],["Física",28,40]]}
+ ]
+};
+function populateBlockOptions(selected=""){
+ const select=r$("readerBlock"),stage=r$("readerLevel").value,models=BLOCK_MODELS[stage]||[];
+ select.replaceChildren();
+ const prompt=document.createElement("option");prompt.value="";prompt.textContent=models.length?"Selecione o bloco para identificar as disciplinas":"Sem modelo automático para esta etapa";select.appendChild(prompt);
+ models.forEach(model=>{const option=document.createElement("option");option.value=model.id;option.textContent=model.label;select.appendChild(option);});
+ select.disabled=!models.length;
+ if(models.some(model=>model.id===selected))select.value=selected;
+}
+function getBlockModel(id=r$("readerBlock").value){
+ return (BLOCK_MODELS[r$("readerLevel").value]||[]).find(model=>model.id===id)||null;
+}
+function applyBlockModel(id,source="selection"){
+ const model=getBlockModel(id);
+ if(!model)return false;
+ r$("readerBlock").value=model.id;
+ r$("readerCount").value=String(model.total);
+ r$("readerSubjects").value=model.ranges.map(range=>range[0]+": "+range[1]+"-"+range[2]).join("\n");
+ readerState.subjectsManuallyEdited=false;
+ readerState.blockAutoDetected=source==="title";
+ const note=r$("readerSubjectNote");
+ if(model.verified){
+  note.textContent=model.id==="humanas"&&r$("readerLevel").value==="medio"
+   ?"Distribuição preenchida pelo modelo de Ciências Humanas da prova de 40 questões já conferida no gabarito que você forneceu. O AXIS separa automaticamente os acertos de Filosofia, Geografia, História e Sociologia."
+   :"Distribuição automática de componente único conforme o Caderno Orientador SEDUC/GO 2026. Não é necessário dividir as questões entre disciplinas.";
+ }else{
+  note.textContent="Distribuição inicial preenchida com as quantidades do Caderno Orientador SEDUC/GO 2026 e a sequência em que os componentes aparecem no quadro. Como o documento informa quantidades, mas não fixa a ordem numérica da folha, confira o primeiro gabarito deste bloco. Depois, ajuste o intervalo se necessário.";
+ }
+ saveAssessmentConfig();
+ previewExistingForSelectedStudent();
+ return true;
+}
+function detectBlockFromEvaluationName(){
+ const title=AXISEngine.normalizarNome(r$("readerEvaluation").value);
+ let id="";
+ if(/\b(chsa|ciencias humanas|humanas e sociais aplicadas)\b/.test(title))id="humanas";
+ else if(/\b(lgg|linguagens)\b/.test(title))id="linguagens";
+ else if(/\b(mat|matematica)\b/.test(title))id="matematica";
+ else if(/\b(cnt|ciencias da natureza|natureza)\b/.test(title))id="natureza";
+ if(!id)return false;
+ const model=getBlockModel(id);
+ if(!model)return false;
+ if(r$("readerBlock").value!==id||!readerState.subjectsManuallyEdited)applyBlockModel(id,"title");
+ return true;
+}
+
 function localDateString(){
  const now=new Date();
  return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
 function saveAssessmentConfig(){
- const config={nome:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
+ const config={nome:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,bloco:r$("readerBlock").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
  try{localStorage.setItem(CONFIG_KEY,JSON.stringify(config));}catch(error){console.warn("AXIS: não foi possível guardar a configuração.",error);}
 }
 function restoreAssessmentConfig(){
@@ -189,12 +250,19 @@ function restoreAssessmentConfig(){
    if(["1","2","3","4"].includes(String(config.bimestre||"")))r$("readerBimester").value=String(config.bimestre);
    if(typeof config.data==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(config.data))r$("readerDate").value=config.data;
    if(["fundamental","medio","tecnico"].includes(config.etapa))r$("readerLevel").value=config.etapa;
+   populateBlockOptions(typeof config.bloco==="string"?config.bloco:"");
    if(/^\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
    if(typeof config.gabarito==="string")r$("readerKey").value=config.gabarito;
    if(typeof config.distribuicao==="string")r$("readerSubjects").value=config.distribuicao;
   }
  }catch(error){console.warn("AXIS: configuração anterior inválida.",error);}
  if(!r$("readerDate").value)r$("readerDate").value=localDateString();
+ if(!r$("readerBlock").value&&r$("readerLevel").value==="medio"){
+  const oldDistribution=r$("readerSubjects").value.replace(/\s+/g," ").trim().toLowerCase();
+  if(oldDistribution.includes("filosofia: 1-5")&&oldDistribution.includes("sociologia: 36-40")){
+   populateBlockOptions("humanas");
+  }
+ }
 }
 function readReadingHistory(){
  try{
@@ -210,14 +278,15 @@ function persistReadingEntry(entry){
 }
 function makeRecordId(assessmentId,studentKey){return JSON.stringify([assessmentId,studentKey]);}
 function getAssessmentDetails(total,key,ranges){
- const nome=r$("readerEvaluation").value.trim(),bimestre=r$("readerBimester").value,data=r$("readerDate").value,etapa=r$("readerLevel").value;
+ const nome=r$("readerEvaluation").value.trim(),bimestre=r$("readerBimester").value,data=r$("readerDate").value,etapa=r$("readerLevel").value,bloco=r$("readerBlock").value;
  if(!nome)throw Error("Informe o nome da avaliação para identificar corretamente os resultados.");
  if(!["1","2","3","4"].includes(bimestre))throw Error("Selecione o bimestre da avaliação.");
  if(!/^\d{4}-\d{2}-\d{2}$/.test(data))throw Error("Informe a data da avaliação.");
  const etapas={fundamental:"Ensino Fundamental",medio:"Ensino Médio",tecnico:"Ensino Técnico"};
  const bimestreLabel=bimestre+"º Bimestre";
- const id=JSON.stringify([AXISEngine.normalizarNome(nome),bimestre,data,etapa,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
- return {id,nome,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,total,label:nome+" · "+bimestreLabel+" · "+data+" · "+(etapas[etapa]||etapa)};
+ const blocoLabel=r$("readerBlock").selectedOptions[0]?.textContent||"Distribuição manual";
+ const id=JSON.stringify([AXISEngine.normalizarNome(nome),bimestre,data,etapa,bloco,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
+ return {id,nome,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,bloco,blocoLabel,total,label:nome+" · "+bimestreLabel+" · "+blocoLabel+" · "+data};
 }
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type;}
 function parseSubjectRanges(text,total){
@@ -326,9 +395,26 @@ function previewExistingForSelectedStudent(){
   else{r$("readerResult").classList.remove("show");readerState.currentRecordId=id;}
  }catch(_error){}
 }
+if(!r$("readerBlock").options.length)populateBlockOptions();
 restoreAssessmentConfig();
-["readerEvaluation","readerBimester","readerDate","readerLevel","readerCount","readerKey","readerSubjects"].forEach(id=>{
+["readerEvaluation","readerBimester","readerDate","readerCount","readerKey"].forEach(id=>{
  r$(id).addEventListener("change",()=>{saveAssessmentConfig();readerState.authorizedReplacement=null;previewExistingForSelectedStudent();});
+});
+r$("readerEvaluation").addEventListener("input",detectBlockFromEvaluationName);
+r$("readerLevel").addEventListener("change",()=>{
+ populateBlockOptions("");
+ r$("readerSubjects").value="";
+ r$("readerSubjectNote").textContent="Selecione o bloco para preencher automaticamente as disciplinas desta etapa. Para o Ensino Técnico, a distribuição deverá ser configurada conforme o curso e o gabarito.";
+ readerState.subjectsManuallyEdited=false;readerState.authorizedReplacement=null;saveAssessmentConfig();
+});
+r$("readerBlock").addEventListener("change",()=>{
+ if(r$("readerBlock").value)applyBlockModel(r$("readerBlock").value);
+ else{r$("readerSubjects").value="";readerState.subjectsManuallyEdited=false;saveAssessmentConfig();}
+});
+r$("readerSubjects").addEventListener("input",()=>{
+ readerState.subjectsManuallyEdited=true;
+ r$("readerSubjectNote").textContent="Distribuição editada manualmente. O AXIS utilizará exatamente estes intervalos na correção.";
+ saveAssessmentConfig();
 });
 r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
 r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
