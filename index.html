@@ -142,6 +142,11 @@ td,th{padding:12px 13px}
   <div class="reader-field">
    <label for="rosterText">Lista de estudantes — um por linha</label>
    <textarea id="rosterText" placeholder="1 - Nome do estudante&#10;2 - Nome do estudante&#10;3 - Nome do estudante"></textarea>
+   <div class="reader-field" style="margin-top:10px">
+    <label for="rosterFile">Importar lista de arquivo</label>
+    <input id="rosterFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" style="width:100%;font-size:16px">
+    <p class="reader-note">Aceita CSV, TSV ou TXT. Para usar uma planilha do Excel, salve primeiro como CSV. A leitura é feita no próprio celular.</p>
+   </div>
    <p class="reader-note">Também aceita lista numerada ou nomes copiados de uma planilha. Os nomes marcados como (transferido) ou (inativo) não aparecem para leitura.</p>
   </div>
   <p id="readerRosterStatus" class="reader-note">Nenhuma turma carregada ainda.</p>
@@ -762,6 +767,56 @@ refreshRosterClasses();
 const lastRosterClass=localStorage.getItem("axis-mobile-last-roster-v1");
 if(lastRosterClass&&readSavedRosters()[lastRosterClass]){refreshRosterClasses(lastRosterClass);loadRosterClass(lastRosterClass);}
 r$("readerClassSelect").addEventListener("change",()=>{const name=r$("readerClassSelect").value;if(name)localStorage.setItem("axis-mobile-last-roster-v1",name);});
+
+function parseDelimitedRoster(text,delimiter){
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;continue;}
+  if(ch==='"'){quoted=true;continue;}
+  if(ch===delimiter){row.push(field);field="";continue;}
+  if(ch==="\\n"||ch==="\\r"){if(ch==="\\r"&&text[i+1]==="\\n")i++;row.push(field);rows.push(row);row=[];field="";continue;}
+  field+=ch;
+ }
+ row.push(field);if(row.some(value=>value.trim()))rows.push(row);
+ return rows;
+}
+function importarArquivoTurma(file){
+ if(!file)return;
+ if(file.size>2*1024*1024){readerSay("O arquivo ultrapassa 2 MB. Exporte somente a lista de estudantes.","error");return;}
+ const extension=(file.name.split(".").pop()||"").toLowerCase();
+ if(!["csv","tsv","txt"].includes(extension)){readerSay("Formato não reconhecido. Use CSV, TSV ou TXT. Para Excel, salve como CSV.","error");return;}
+ file.text().then(raw=>{
+  const clean=raw.replace(/^\\uFEFF/,"");
+  const sample=clean.split(/\\r?\\n/).slice(0,5).join("\\n");
+  const counts=[",",";","\\t"].map(delimiter=>({delimiter,count:(sample.match(new RegExp(delimiter==="\\t"?"\\\\t":delimiter===";"?";":",","g"))||[]).length}));
+  const delimiter=extension==="tsv"?"\\t":counts.sort((a,b)=>b.count-a.count)[0].delimiter;
+  const rows=parseDelimitedRoster(clean,delimiter).filter(row=>row.some(cell=>cell.trim()));
+  if(!rows.length)throw Error("O arquivo está vazio.");
+  const normalize=value=>AXISEngine.normalizarNome(String(value||"").replace(/^\\s*["']|["']\\s*$/g,""));
+  const first=rows[0].map(normalize);
+  const nameHeaders=["nome","estudante","aluno","nomecompleto","nomedoestudante"];
+  const nameIndex=first.findIndex(value=>nameHeaders.includes(value.replace(/[^a-z]/g,"")));
+  const callIndex=first.findIndex(value=>["chamada","numero","n","ordem"].includes(value.replace(/[^a-z]/g,"")));
+  const hasHeader=nameIndex>=0||first.some(value=>["nome","estudante","aluno","chamada"].includes(value.replace(/[^a-z]/g,"")));
+  const start=hasHeader?1:0,selectedName=nameIndex>=0?nameIndex:0;
+  const lines=[];
+  for(let i=start;i<rows.length;i++){
+   const cells=rows[i],name=String(cells[selectedName]||"").trim();
+   if(!name)continue;
+   const call=callIndex>=0?String(cells[callIndex]||"").trim():"";
+   const status=cells.find((cell,index)=>index!==selectedName&&/transferid[oa]|inativ/i.test(String(cell)));
+   const suffix=status?" (transferido)":"";
+   lines.push((call?call+" - ":"")+name+suffix);
+  }
+  const parsed=parseRoster(lines.join("\\n"));
+  if(!parsed.length)throw Error("Não encontrei nomes na primeira coluna ou na coluna “Nome/Estudante”.");
+  r$("rosterText").value=lines.join("\\n");
+  readerSay(parsed.length+" estudantes importados para a lista. Confira e toque em “SALVAR TURMA E LISTA” para guardar neste celular.", "success");
+ }).catch(error=>readerSay(error.message||"Não foi possível ler o arquivo.", "error"))
+ .finally(()=>{r$("rosterFile").value="";});
+}
+r$("rosterFile").addEventListener("change",event=>importarArquivoTurma(event.target.files?.[0]));
 r$("loadRoster").addEventListener("click",()=>{
  const names=parseRoster(r$("rosterText").value);
  if(!names.length){readerSay("Não identifiquei nomes. Cole a relação de estudantes ou linhas no formato “1 - Nome”.","error");return;}
