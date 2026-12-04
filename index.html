@@ -916,29 +916,31 @@ function readerCameraLoop(){
    const frame=readerAnalyzeFrame(video),previous=readerCameraPrevious;let movement=Infinity;
    if(previous){let total=0;for(let i=0;i<frame.gray.length;i++)total+=Math.abs(frame.gray[i]-previous[i]);movement=total/frame.gray.length;}
    readerCameraPrevious=frame.gray;
-   // Limiares adaptados para câmeras móveis variadas. O detector anterior
-   // exigia brilho, bordas e nitidez altos demais e podia ficar preso em 15%.
-   const luzValida=frame.mean>42&&frame.mean<252;
-   const papelProvavel=luzValida&&frame.brightRatio>.12&&frame.edgeRatio>.004&&frame.contrast>7&&frame.sharpness>3.5;
-   const stable=previous&&movement<6.5;
-   if(papelProvavel&&stable){
+   // Não exigir que um detector genérico "reconheça a folha": isso prendia
+   // aparelhos em 15%. A captura é liberada pela estabilidade da imagem;
+   // a leitura OMR posterior verifica as marcações no recorte do gabarito.
+   const luzValida=frame.mean>28&&frame.mean<254;
+   const stable=previous&&movement<8.5;
+   if(luzValida&&stable){
     if(!readerCameraStableSince)readerCameraStableSince=now;
-    const remaining=Math.max(0,1200-(now-readerCameraStableSince));
-    readerCameraMessage(remaining>0?"IMAGEM RECONHECIDA · MANTENHA PARADO":"CAPTURANDO CARTÃO…");
-    readerProgress("Cartão reconhecido",Math.min(65,45+Math.round((1200-remaining)/1200*20)),"Imagem aceita para captura. Mantenha o aparelho firme.",true);
+    const remaining=Math.max(0,1000-(now-readerCameraStableSince));
+    readerCameraMessage(remaining>0?"IMAGEM ESTÁVEL · PREPARANDO LEITURA":"LENDO GABARITO…");
+    readerProgress("Preparando leitura",Math.min(65,35+Math.round((1000-remaining)/1000*30)),"Imagem estável. O AXIS vai analisar as bolinhas A–E automaticamente.",true);
     if(remaining===0)readerAutoCapture(video);
    }else{
     readerCameraStableSince=0;
-    let detail="Enquadre somente a área das bolinhas A–E e mantenha o aparelho firme.";
-    if(frame.mean<=42)detail="Imagem muito escura. Aproxime-se de uma fonte de luz.";
-    else if(frame.mean>=252)detail="Imagem muito clara. Evite apontar para a luz ou reflexos.";
-    else if(frame.sharpness<=3.5)detail="Imagem sem nitidez suficiente. Afaste um pouco o aparelho e aguarde o foco.";
-    else if(frame.edgeRatio<=.004||frame.contrast<=7)detail="Não identifiquei as linhas e bolinhas do gabarito. Aproxime a câmera da área de respostas.";
-    else if(!stable)detail="Cartão possivelmente enquadrado. Segure o aparelho parado por um instante.";
-    readerCameraMessage(papelProvavel?"IMAGEM DETECTADA · ESTABILIZANDO…":"AJUSTE A POSIÇÃO OU A ILUMINAÇÃO");
-    readerProgress("Procurando o cartão",papelProvavel?30:15,detail,true);
+    let detail="Aponte para as duas colunas de bolinhas e mantenha o aparelho firme.";
+    if(frame.mean<=28)detail="Imagem muito escura. Melhore a iluminação do cartão.";
+    else if(frame.mean>=254)detail="Imagem clara demais. Evite reflexos e luz direta.";
+    else if(!stable)detail="Aguardando imagem estável. Mantenha o aparelho firme sobre o gabarito.";
+    readerCameraMessage("AGUARDANDO IMAGEM ESTÁVEL");
+    readerProgress("Aguardando estabilidade",20,detail,true);
    }
-  }catch(_error){readerCameraStableSince=0;readerCameraMessage("AJUSTANDO A IMAGEM…");readerProgress("Ajustando a câmera",10,"Analisando a imagem recebida pela câmera.",true);}
+  }catch(error){
+   readerCameraStableSince=0;
+   readerCameraMessage("AJUSTANDO A IMAGEM…");
+   readerProgress("Ajustando a câmera",10,"A câmera está se ajustando. Aguarde um instante.",true);
+  }
  }
  if(!readerCameraCapturing)readerCameraFrame=requestAnimationFrame(readerCameraLoop);
 }
@@ -977,8 +979,8 @@ async function startReaderCamera(){
   const cameraInfo=settings.width&&settings.height?("Câmera ativa · "+settings.width+"×"+settings.height):"Câmera ativa";
   readerCameraMessage("ENQUADRE SOMENTE AS BOLINHAS A–E");
   readerProgress("Procurando o cartão",15,cameraInfo+". A captura será automática quando detectar o cartão estável.",true);
-  readerCameraMessage("ENQUADRE SOMENTE AS BOLINHAS A–E");readerProgress("Procurando o cartão",15,"Câmera ativa. A captura será automática quando detectar o cartão estável.",true);
-  readerSay("Câmera ativa. Aponte somente para a região das bolinhas A–E, incluindo as duas colunas. Não precisa mostrar o restante da folha.","info");
+  readerCameraMessage("ENQUADRE SOMENTE AS BOLINHAS A–E");readerProgress("Aguardando estabilidade",20,"Câmera ativa. A leitura começa automaticamente quando a imagem ficar estável.",true);
+  readerSay("Câmera ativa. Enquadre as duas colunas de bolinhas A–E. O AXIS inicia a leitura quando a imagem estabilizar; não precisa enquadrar a folha inteira.","info");
   readerCameraFrame=requestAnimationFrame(readerCameraLoop);
  }catch(error){stopReaderCamera();readerSay(error.message||"Não foi possível abrir a câmera. Verifique a permissão do navegador.","error");}
 }
