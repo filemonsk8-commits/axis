@@ -58,6 +58,13 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 }
 
 
+.reader-progress{margin:12px 0;padding:14px;border:1px solid #cbd8e8;border-radius:12px;background:#f8fbff;color:#183451}
+.reader-progress-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px;font-weight:850}
+.reader-progress-track{height:12px;margin-top:10px;background:#dce7f4;border-radius:99px;overflow:hidden}
+.reader-progress-track span{display:block;width:0;height:100%;background:#2563eb;border-radius:99px;transition:width .25s ease}
+.reader-progress p{margin:8px 0 0;font-size:14px;color:#52677f;line-height:1.45}
+.reader-progress.busy .reader-progress-top:before{content:"";width:13px;height:13px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:readerSpin .8s linear infinite}
+@keyframes readerSpin{to{transform:rotate(360deg)}}
 .reader-camera-wrap{display:none;position:relative;width:min(100%,430px);aspect-ratio:0.707;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
 .reader-camera-wrap.active{display:block}
 .reader-camera-wrap video{display:block;width:100%;height:100%;object-fit:cover}
@@ -179,6 +186,12 @@ Sociologia: 36-40</textarea>
  <div class="reader-camera-actions">
   <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
   <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
+ </div>
+
+ <div id="readerProgress" class="reader-progress" aria-live="polite">
+  <div class="reader-progress-top"><span id="readerProgressTitle">Leitor aguardando</span><strong id="readerProgressPercent">0%</strong></div>
+  <div class="reader-progress-track"><span id="readerProgressBar"></span></div>
+  <p id="readerProgressDetail">Inicie a câmera para começar a leitura.</p>
  </div>
  <div id="readerCameraWrap" class="reader-camera-wrap">
   <video id="readerVideo" playsinline muted></video>
@@ -437,6 +450,14 @@ function getAssessmentDetails(total,key,ranges){
  return {id,nome,avaliacao,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,bloco,blocoLabel:nome,total,label:nome+" · "+bimestreLabel+" · "+data};
 }
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type;}
+function readerProgress(title,percent,detail,busy=false){
+ const panel=r$("readerProgress");if(!panel)return;
+ panel.classList.toggle("busy",!!busy);
+ r$("readerProgressTitle").textContent=title;
+ r$("readerProgressPercent").textContent=Math.max(0,Math.min(100,percent))+"%";
+ r$("readerProgressBar").style.width=Math.max(0,Math.min(100,percent))+"%";
+ r$("readerProgressDetail").textContent=detail;
+}
 function parseSubjectRanges(text,total){
  const ranges=[];
  String(text||"").split(/\r?\n/).forEach(line=>{
@@ -869,6 +890,7 @@ function readerAnalyzeFrame(video){
 }
 function readerAutoCapture(video){
  if(readerCameraCapturing)return;readerCameraCapturing=true;
+ readerProgress("Capturando cartão",68,"Imagem estável. Registrando a folha…",true);
  const crop=readerCropRect(video.videoWidth,video.videoHeight),canvas=r$("readerCaptureCanvas");
  canvas.width=Math.round(crop.sw);canvas.height=Math.round(crop.sh);
  canvas.getContext("2d").drawImage(video,crop.sx,crop.sy,crop.sw,crop.sh,0,0,canvas.width,canvas.height);
@@ -876,10 +898,11 @@ function readerAutoCapture(video){
  image.onload=()=>{
   readerState.image=image;readerState.corners=[{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}];readerState.calibrating=false;
   r$("readerRun").disabled=false;stopReaderCamera();readerCameraMessage("Cartão capturado. Corrigindo as respostas…");
-  readerSay("Captura automática concluída. O AXIS está lendo as marcações e calculando os acertos.","info");
+  readerProgress("Lendo as marcações",82,"Imagem capturada. Identificando as respostas e comparando com o gabarito…",true);
+  readerSay("Cartão capturado. O AXIS está lendo as marcações agora. Aguarde o resultado.","info");
   requestAnimationFrame(()=>r$("readerRun").click());
  };
- image.onerror=()=>{stopReaderCamera();readerSay("Não foi possível processar a captura. Inicie uma nova leitura.","error");};
+ image.onerror=()=>{stopReaderCamera();readerProgress("Falha na captura",0,"Não foi possível processar a imagem. Inicie uma nova leitura.",false);readerSay("Não foi possível processar a captura. Inicie uma nova leitura.","error");};
  image.src=canvas.toDataURL("image/jpeg",.94);
 }
 function readerCameraLoop(){
@@ -897,10 +920,12 @@ function readerCameraLoop(){
    if(hasPaper&&stable){
     if(!readerCameraStableSince)readerCameraStableSince=now;
     const remaining=Math.max(0,1700-(now-readerCameraStableSince));
-    readerCameraMessage(remaining>0?"Cartão reconhecido. Mantenha parado…":"Capturando automaticamente…");
+    readerCameraMessage(remaining>0?"CARTÃO DETECTADO · MANTENHA PARADO":"CAPTURANDO CARTÃO…");
+    readerProgress("Cartão detectado",Math.min(65,45+Math.round((1700-remaining)/1700*20)),"Imagem estável. Mantenha o celular parado.",true);
     if(remaining===0)readerAutoCapture(video);
-   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?(frame.sharpness<=12?"Ajustando o foco: mantenha a folha nítida e bem iluminada":"Enquadre a folha inteira e evite sombras"):"Aguardando a imagem ficar estável…");}
-  }catch(_error){readerCameraStableSince=0;readerCameraMessage("Ajustando a imagem da câmera…");}
+   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?(frame.sharpness<=12?"FOCO · AGUARDE A NITIDEZ":"POSICIONE O CARTÃO · FOLHA INTEIRA"):"IMAGEM DETECTADA · ESTABILIZANDO…");
+    readerProgress("Procurando o cartão",15,!hasPaper?(frame.sharpness<=12?"A imagem está desfocada. Aguarde o foco automático.":"Enquadre a folha inteira, com boa luz e sem sombras."):"Cartão no enquadramento. Evite movimentar o celular.",true);}
+  }catch(_error){readerCameraStableSince=0;readerCameraMessage("AJUSTANDO A IMAGEM…");readerProgress("Ajustando a câmera",10,"Analisando a imagem recebida pela câmera.",true);}
  }
  if(!readerCameraCapturing)readerCameraFrame=requestAnimationFrame(readerCameraLoop);
 }
@@ -910,17 +935,17 @@ async function startReaderCamera(){
   if(readerCameraStream)stopReaderCamera();
   readerState.image=null;readerState.corners=[];readerCameraCapturing=false;r$("readerResult").classList.remove("show");
   r$("readerCameraWrap").classList.add("active");r$("readerStart").disabled=true;r$("readerStop").disabled=false;
-  readerCameraMessage("Solicitando acesso à câmera traseira…");
+  readerCameraMessage("ABRINDO CÂMERA TRASEIRA…");readerProgress("Abrindo câmera",5,"Solicitando permissão e iniciando a câmera traseira.",true);
   readerCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:0.707}}});
   const video=r$("readerVideo");video.srcObject=readerCameraStream;await video.play();
   const track=readerCameraStream.getVideoTracks()[0];if(track&&track.applyConstraints&&track.getCapabilities){try{const caps=track.getCapabilities();if(caps.focusMode&&caps.focusMode.includes("continuous"))await track.applyConstraints({advanced:[{focusMode:"continuous"}]});}catch(_error){}}
-  readerCameraMessage("Alinhe o cartão inteiro na moldura. A captura será automática.");
+  readerCameraMessage("POSICIONE O CARTÃO INTEIRO NA MOLDURA");readerProgress("Procurando o cartão",15,"Câmera ativa. A captura será automática quando detectar o cartão estável.",true);
   readerSay("Câmera ativa. Centralize a folha inteira no enquadramento e mantenha o celular firme. Não toque na tela para calibrar ou fotografar.","info");
   readerCameraFrame=requestAnimationFrame(readerCameraLoop);
  }catch(error){stopReaderCamera();readerSay(error.message||"Não foi possível abrir a câmera. Verifique a permissão do navegador.","error");}
 }
 r$("readerStart").addEventListener("click",startReaderCamera);
-r$("readerStop").addEventListener("click",()=>{stopReaderCamera();readerCameraMessage("Câmera pausada.");readerSay("Leitura automática pausada.","info");});
+r$("readerStop").addEventListener("click",()=>{stopReaderCamera();readerCameraMessage("CÂMERA PAUSADA");readerProgress("Leitura pausada",0,"A câmera foi interrompida. Inicie novamente quando quiser.",false);readerSay("Leitura automática pausada.","info");});
 r$("readerStudent").addEventListener("change",()=>{previewExistingForSelectedStudent();if(readerCameraStream)readerCameraMessage("Aluno selecionado. Alinhe o próximo cartão para leitura automática.");});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stopReaderCamera();});
 window.addEventListener("pagehide",stopReaderCamera);
@@ -930,8 +955,10 @@ r$("readerRedo").addEventListener("click",()=>{
  r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
  readerSay("Substituição autorizada. O resultado anterior será mantido até a nova leitura ser concluída.","info");
 });
-r$("readerRun").addEventListener("click",()=>{
+r$("readerRun").addEventListener("click",async()=>{
  try{
+  readerProgress("Preparando correção",76,"Conferindo estudante, gabarito e disciplinas…",true);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const idx=r$("readerStudent").value;if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
   const student=readerState.students[Number(idx)],key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
   if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo comporta de 1 a 40 questões.");
@@ -945,6 +972,8 @@ r$("readerRun").addEventListener("click",()=>{
    readerState.currentRecordId=recordId;
    throw Error("Este estudante já tem resultado nesta avaliação. Confira o registro; para substituir, use “Autorizar substituição desta leitura”.");
   }
+  readerProgress("Analisando respostas",88,"Lendo as bolhas das "+total+" questões e comparando com o gabarito…",true);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const answers=AXISCardReader.amostrarModelo40(readerState.image,readerState.corners,{questoes:total}),corrected=AXISCardReader.corrigir(answers,key);
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
@@ -955,11 +984,12 @@ r$("readerRun").addEventListener("click",()=>{
   const saved=persistReadingEntry(entry);
   readerState.results.set(recordId,entry);readerState.authorizedReplacement=null;
   renderReaderResult(entry,false);refreshReadingHistory(assessment.id);
+  readerProgress("Leitura concluída",100,"Resultado: "+corrected.acertos+" de "+corrected.total+" acertos. Confira as questões duvidosas.",false);
   readerSay(saved
    ?"Leitura concluída para "+student.name+": "+corrected.acertos+" acertos. Resultado guardado no histórico deste dispositivo. Confira as questões sinalizadas; nada foi enviado ao SIAP."
    :"Leitura concluída, mas o navegador não conseguiu gravar o histórico. Confira o espaço disponível no dispositivo. Nada foi enviado ao SIAP.",
    saved?"success":"error");
- }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error");}
+ }catch(error){readerProgress("Leitura interrompida",0,error.message||"Falha ao ler o cartão.",false);readerSay(error.message||"Falha ao ler o cartão.","error");}
 });
 refreshReadingHistory();
 console.info("AXIS leitor móvel com captura automática iniciado.");
