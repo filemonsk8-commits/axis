@@ -163,9 +163,23 @@ td,th{padding:12px 13px}
  <p class="help">Selecione a avaliação e o estudante, marque o gabarito tocando nas bolinhas e inicie a leitura automática pela câmera.</p>
  <p class="reader-note">A leitura é processada localmente no celular. O resultado fica no histórico deste dispositivo; o salvamento oficial no SIAP continua sob controle do professor.</p>
  <div class="reader-camera-actions">
-   <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
-   <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
+  <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
+  <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
+ </div>
+ <p class="reader-note">A câmera e o enquadramento aparecem aqui, logo após o cadastro. Selecione o estudante e depois inicie a leitura.</p>
+ <div id="readerProgress" class="reader-progress" aria-live="polite">
+  <div class="reader-progress-top"><span id="readerProgressTitle">Leitor aguardando</span><strong id="readerProgressPercent">0%</strong></div>
+  <div class="reader-progress-track"><span id="readerProgressBar"></span></div>
+  <p id="readerProgressDetail">Inicie a câmera para começar a leitura.</p>
+ </div>
+ <div id="readerCameraWrap" class="reader-camera-wrap">
+  <video id="readerVideo" playsinline muted></video>
+  <div class="reader-guide answer-guide" aria-hidden="true">
+   <span class="reader-guide-corner tl"></span><span class="reader-guide-corner tr"></span>
+   <span class="reader-guide-corner bl"></span><span class="reader-guide-corner br"></span>
   </div>
+  <div id="readerCameraCaption" class="reader-camera-caption">Enquadre somente a área das bolinhas A–E</div>
+ </div>
  <div class="reader-grid" style="margin-top:13px">
   <div class="reader-field"><label for="readerEvaluation">Avaliação (nome pré-cadastrado)</label><select id="readerEvaluation" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione a avaliação</option></select></div>
   <div class="reader-field"><label for="readerBimester">Bimestre</label><select id="readerBimester" required style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"><option value="">Selecione o bimestre</option><option value="1">1º Bimestre</option><option value="2">2º Bimestre</option><option value="3">3º Bimestre</option><option value="4">4º Bimestre</option></select></div>
@@ -191,24 +205,7 @@ Sociologia: 36-40</textarea>
   <p class="reader-note" id="readerSubjectNote">Ao selecionar o bloco, o AXIS preencherá automaticamente as disciplinas e os intervalos. Nos modelos com várias disciplinas, confira a sequência numérica na primeira prova, pois o documento orientador informa o quantitativo, mas não a posição de cada questão no cartão. A distribuição poderá ser ajustada.</p>
  </div>
  <p class="reader-note">Posicione a folha inteira dentro do enquadramento. O AXIS ajusta a área de leitura, aguarda a imagem ficar estável e captura/corrige automaticamente. Não é necessário tocar nos cantos nem apertar o botão de foto.</p>
- <div class="reader-camera-actions">
-  <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
-  <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
- </div>
 
- <div id="readerProgress" class="reader-progress" aria-live="polite">
-  <div class="reader-progress-top"><span id="readerProgressTitle">Leitor aguardando</span><strong id="readerProgressPercent">0%</strong></div>
-  <div class="reader-progress-track"><span id="readerProgressBar"></span></div>
-  <p id="readerProgressDetail">Inicie a câmera para começar a leitura.</p>
- </div>
- <div id="readerCameraWrap" class="reader-camera-wrap">
-  <video id="readerVideo" playsinline muted></video>
-  <div class="reader-guide answer-guide" aria-hidden="true">
-   <span class="reader-guide-corner tl"></span><span class="reader-guide-corner tr"></span>
-   <span class="reader-guide-corner bl"></span><span class="reader-guide-corner br"></span>
-  </div>
-  <div id="readerCameraCaption" class="reader-camera-caption">Enquadre somente a área das bolinhas A–E</div>
- </div>
  <canvas id="readerCaptureCanvas" hidden></canvas>
  <img id="readerImage" class="reader-photo" alt="Captura automática do cartão" style="display:none">
  <button type="button" class="reader-btn" id="readerRun" disabled style="display:none">LER E CORRIGIR CARTÃO</button>
