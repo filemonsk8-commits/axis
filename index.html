@@ -57,17 +57,33 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
  .reader-photo{max-height:55vh}
 }
 
+
+.reader-camera-wrap{display:none;position:relative;width:min(100%,430px);aspect-ratio:0.707;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
+.reader-camera-wrap.active{display:block}
+.reader-camera-wrap video{display:block;width:100%;height:100%;object-fit:cover}
+.reader-guide{position:absolute;inset:5%;border:2px solid #38bdf8;border-radius:5px;box-shadow:0 0 0 999px #06142655;pointer-events:none}
+.reader-guide:before,.reader-guide:after{content:"";position:absolute;left:12%;right:12%;height:1px;background:#ffffff55}
+.reader-guide:before{top:33.33%}.reader-guide:after{top:66.66%}
+.reader-guide-corner{position:absolute;width:25px;height:25px;border-color:#fff;border-style:solid}
+.reader-guide-corner.tl{top:-2px;left:-2px;border-width:4px 0 0 4px}
+.reader-guide-corner.tr{top:-2px;right:-2px;border-width:4px 4px 0 0}
+.reader-guide-corner.bl{bottom:-2px;left:-2px;border-width:0 0 4px 4px}
+.reader-guide-corner.br{bottom:-2px;right:-2px;border-width:0 4px 4px 0}
+.reader-camera-caption{position:absolute;left:8px;right:8px;bottom:9px;padding:8px 10px;border-radius:8px;background:#061426d9;color:white;text-align:center;font-size:11px;font-weight:700}
+.reader-camera-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+@media(max-width:600px){.reader-camera-wrap{width:min(100%,390px)}.reader-camera-actions{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
 <header class="top"><div class="brand"><img src="./axis-icon.svg" alt=""><div><div class="logo">AXIS</div><div class="sub">ASSISTENTE DE LANÇAMENTO</div></div></div><button id="install" class="install">Instalar AXIS</button></header>
 <main>
-<section><div class="eyebrow">Central de lançamento</div><h1>Leitura de cartões pelo celular</h1><p class="intro">Use a câmera do celular para ler o cartão-resposta, corrigir pelo gabarito e conferir os acertos. A importação de resultados continua disponível abaixo.</p></section>
+<section><div class="eyebrow">Central de lançamento</div><h1>Leitura de cartões pelo celular</h1><p class="intro">Posicione o cartão no enquadramento do celular. O AXIS captura e corrige automaticamente quando a imagem estiver estável.</p></section>
 
 <section class="card reader-card" id="mobileReader">
  <div class="head"><h2>Leitura do cartão pelo celular</h2><span class="tag">CÂMERA DO CELULAR</span></div>
- <p class="help">No computador, abra a turma no SIAP e o AXIS Bridge. No celular, toque em importar pelo QR Code para receber automaticamente a turma, a etapa, o bimestre e a disciplina. Depois selecione o estudante e fotografe o cartão.</p>
- <p class="reader-note">A transferência por QR ocorre diretamente entre as telas, sem enviar a lista de estudantes a um servidor.</p>
+ <p class="help">Use o AXIS no próprio celular. Selecione o estudante, abra a câmera e posicione o cartão dentro da moldura. A captura e a leitura acontecem automaticamente.</p>
+ <p class="reader-note">A leitura do cartão é processada localmente no celular. A integração com o SIAP será tratada em uma etapa posterior, também voltada ao uso móvel.</p>
  <div class="reader-field">
   <label>Conexão automática com a turma do SIAP</label>
   <div class="reader-actions"><button type="button" class="reader-btn" id="scanSiapQr">IMPORTAR TURMA DO SIAP (QR)</button></div>
@@ -107,16 +123,22 @@ História: 21-35
 Sociologia: 36-40</textarea>
   <p class="reader-note" id="readerSubjectNote">Ao selecionar o bloco, o AXIS preencherá automaticamente as disciplinas e os intervalos. Nos modelos com várias disciplinas, confira a sequência numérica na primeira prova, pois o documento orientador informa o quantitativo, mas não a posição de cada questão no cartão. A distribuição poderá ser ajustada.</p>
  </div>
- <div class="reader-actions">
-  <label class="file" for="readerPhoto">FOTOGRAFAR CARTÃO / ESCOLHER FOTO</label>
-  <input id="readerPhoto" type="file" accept="image/*" capture="environment" style="display:none">
+ <p class="reader-note">Posicione a folha inteira dentro do enquadramento. O AXIS ajusta a área de leitura, aguarda a imagem ficar estável e captura/corrige automaticamente. Não é necessário tocar nos cantos nem apertar o botão de foto.</p>
+ <div class="reader-camera-actions">
+  <button type="button" class="reader-btn" id="readerStart">INICIAR LEITURA AUTOMÁTICA</button>
+  <button type="button" class="reader-btn secondary" id="readerStop" disabled>PAUSAR CÂMERA</button>
  </div>
- <div id="readerPhotoWrap" class="reader-photo-wrap"><img id="readerImage" class="reader-photo" alt="Fotografia do cartão-resposta"></div>
- <div id="readerHelp" class="reader-note">Enquadre a folha inteira na vertical, em uma superfície plana e com boa iluminação. Depois marque os quatro cantos da folha na foto.</div>
- <div class="reader-actions">
-  <button type="button" class="reader-btn secondary" id="readerCalibrate" disabled>INICIAR CALIBRAÇÃO</button>
-  <button type="button" class="reader-btn" id="readerRun" disabled>LER E CORRIGIR CARTÃO</button>
+ <div id="readerCameraWrap" class="reader-camera-wrap">
+  <video id="readerVideo" playsinline muted></video>
+  <div class="reader-guide" aria-hidden="true">
+   <span class="reader-guide-corner tl"></span><span class="reader-guide-corner tr"></span>
+   <span class="reader-guide-corner bl"></span><span class="reader-guide-corner br"></span>
+  </div>
+  <div id="readerCameraCaption" class="reader-camera-caption">Alinhe o cartão inteiro dentro da moldura</div>
  </div>
+ <canvas id="readerCaptureCanvas" hidden></canvas>
+ <img id="readerImage" class="reader-photo" alt="Captura automática do cartão" style="display:none">
+ <button type="button" class="reader-btn" id="readerRun" disabled style="display:none">LER E CORRIGIR CARTÃO</button>
  <div id="readerStatus" class="status" role="status" aria-live="polite"></div>
  <div id="readerResult" class="reader-result">
   <div class="rhead"><h2>Resultado da leitura</h2><span id="readerScore" class="count">0 acertos</span></div>
@@ -634,46 +656,89 @@ r$("stopQrScan").addEventListener("click",()=>{
 });
 window.addEventListener("pagehide",stopQrCamera);
 
-r$("readerPhoto").addEventListener("change",event=>{
- const photo=event.target.files?.[0];if(!photo)return;
- if(readerState.objectUrl)URL.revokeObjectURL(readerState.objectUrl);
- readerState.objectUrl=URL.createObjectURL(photo);
- const img=r$("readerImage");
- img.onload=()=>{
-  readerState.image=img;readerState.corners=[];readerState.calibrating=false;
-  r$("readerPhotoWrap").classList.add("show");img.style.display="block";
-  r$("readerPhotoWrap").querySelectorAll(".reader-pin").forEach(x=>x.remove());
-  r$("readerCalibrate").disabled=false;r$("readerRun").disabled=true;
-  r$("readerCalibrate").textContent="MARCAR OS 4 CANTOS DA FOLHA";
-  r$("readerHelp").textContent="Toque nos quatro cantos da folha na ordem indicada. Use a borda do papel, não a borda da imagem. Mantenha a folha inteira visível e na vertical.";
-  readerSay("Foto carregada. Marque os quatro cantos da folha para corrigir a perspectiva e localizar as bolhas automaticamente.","info");
+/* Câmera móvel AXIS — enquadramento fixo, captura e leitura automáticas. */
+let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false;
+const READER_FRAME_RATIO=0.707;
+function readerCropRect(width,height){
+ const ratio=width/height;
+ if(ratio>READER_FRAME_RATIO){const sw=height*READER_FRAME_RATIO;return {sx:(width-sw)/2,sy:0,sw,sh:height};}
+ const sh=width/READER_FRAME_RATIO;return {sx:0,sy:(height-sh)/2,sw:width,sh};
+}
+function stopReaderCamera(){
+ if(readerCameraFrame)cancelAnimationFrame(readerCameraFrame);
+ readerCameraFrame=0;readerCameraLastSample=0;readerCameraPrevious=null;readerCameraStableSince=0;readerCameraCapturing=false;
+ if(readerCameraStream){readerCameraStream.getTracks().forEach(track=>track.stop());readerCameraStream=null;}
+ const video=r$("readerVideo");if(video){video.pause();video.srcObject=null;}
+ r$("readerCameraWrap").classList.remove("active");r$("readerStop").disabled=true;r$("readerStart").disabled=false;
+}
+function readerCameraMessage(message){r$("readerCameraCaption").textContent=message;}
+function readerAnalyzeFrame(video){
+ const sample=document.createElement("canvas");sample.width=120;sample.height=170;
+ const ctx=sample.getContext("2d",{willReadFrequently:true}),crop=readerCropRect(video.videoWidth,video.videoHeight);
+ ctx.drawImage(video,crop.sx,crop.sy,crop.sw,crop.sh,0,0,sample.width,sample.height);
+ const data=ctx.getImageData(0,0,sample.width,sample.height).data,gray=new Uint8Array(sample.width*sample.height);
+ let bright=0,edges=0,varianceSum=0,mean=0;
+ for(let i=0,p=0;i<data.length;i+=4,p++){const lum=Math.round(data[i]*.299+data[i+1]*.587+data[i+2]*.114);gray[p]=lum;mean+=lum;if(lum>178)bright++;}
+ mean/=gray.length;
+ for(let y=1;y<sample.height;y++)for(let x=1;x<sample.width;x++){const p=y*sample.width+x,d=Math.abs(gray[p]-gray[p-1])+Math.abs(gray[p]-gray[p-sample.width]);if(d>38)edges++;varianceSum+=Math.abs(gray[p]-mean);}
+ return {gray,brightRatio:bright/gray.length,edgeRatio:edges/((sample.width-1)*(sample.height-1)),contrast:varianceSum/gray.length};
+}
+function readerAutoCapture(video){
+ if(readerCameraCapturing)return;readerCameraCapturing=true;
+ const crop=readerCropRect(video.videoWidth,video.videoHeight),canvas=r$("readerCaptureCanvas");
+ canvas.width=Math.round(crop.sw);canvas.height=Math.round(crop.sh);
+ canvas.getContext("2d").drawImage(video,crop.sx,crop.sy,crop.sw,crop.sh,0,0,canvas.width,canvas.height);
+ const image=r$("readerImage");
+ image.onload=()=>{
+  readerState.image=image;readerState.corners=[{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}];readerState.calibrating=false;
+  r$("readerRun").disabled=false;stopReaderCamera();readerCameraMessage("Cartão capturado. Corrigindo as respostas…");
+  readerSay("Captura automática concluída. O AXIS está lendo as marcações e calculando os acertos.","info");
+  requestAnimationFrame(()=>r$("readerRun").click());
  };
- img.onerror=()=>readerSay("Não consegui abrir esta fotografia. Tente outra imagem.","error");
- img.src=readerState.objectUrl;
-});
-r$("readerCalibrate").addEventListener("click",()=>{
- if(!readerState.image)return;
- if(readerState.corners.length===4){r$("readerRun").disabled=false;readerSay("Folha calibrada. Confira o gabarito e faça a leitura.","success");return;}
- readerState.calibrating=true;
- const n=readerState.corners.length+1,labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
- r$("readerCalibrate").textContent="MARQUE O CANTO "+n+"/4";
- readerSay("Toque no canto "+labels[n-1]+" da folha.","info");
-});
-r$("readerImage").addEventListener("click",event=>{
- if(!readerState.calibrating||readerState.corners.length>=4)return;
- const point=AXISCardReader.pontoImagem(event,r$("readerImage"));readerState.corners.push(point);
- const marker=document.createElement("span");marker.className="reader-pin";
- marker.style.left=(point.x*100)+"%";marker.style.top=(point.y*100)+"%";r$("readerPhotoWrap").appendChild(marker);
- const n=readerState.corners.length,labels=["superior esquerdo","superior direito","inferior esquerdo","inferior direito"];
- if(n<4){
-  r$("readerCalibrate").textContent="MARQUE O CANTO "+(n+1)+"/4";
-  readerSay("Canto "+n+" registrado. Agora marque o canto "+labels[n]+".","info");
- }else{
-  readerState.calibrating=false;r$("readerCalibrate").textContent="FOLHA CALIBRADA";
-  r$("readerRun").disabled=false;
-  readerSay("Os quatro cantos foram marcados. A leitura usará o modelo do cartão SEDUC enviado.","success");
+ image.onerror=()=>{stopReaderCamera();readerSay("Não foi possível processar a captura. Inicie uma nova leitura.","error");};
+ image.src=canvas.toDataURL("image/jpeg",.94);
+}
+function readerCameraLoop(){
+ const video=r$("readerVideo");
+ if(!readerCameraStream||!video||video.readyState<2){readerCameraFrame=requestAnimationFrame(readerCameraLoop);return;}
+ const now=performance.now();
+ if(now-readerCameraLastSample>=220){
+  readerCameraLastSample=now;
+  try{
+   const frame=readerAnalyzeFrame(video),previous=readerCameraPrevious;let movement=Infinity;
+   if(previous){let total=0;for(let i=0;i<frame.gray.length;i++)total+=Math.abs(frame.gray[i]-previous[i]);movement=total/frame.gray.length;}
+   readerCameraPrevious=frame.gray;
+   const hasPaper=frame.brightRatio>.36&&frame.edgeRatio>.018&&frame.contrast>18,stable=previous&&movement<4.8;
+   if(hasPaper&&stable){
+    if(!readerCameraStableSince)readerCameraStableSince=now;
+    const remaining=Math.max(0,1400-(now-readerCameraStableSince));
+    readerCameraMessage(remaining>0?"Cartão reconhecido. Mantenha parado…":"Capturando automaticamente…");
+    if(remaining===0)readerAutoCapture(video);
+   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?"Enquadre a folha inteira dentro da moldura":"Aguardando a imagem ficar estável…");}
+  }catch(_error){readerCameraStableSince=0;readerCameraMessage("Ajustando a imagem da câmera…");}
  }
-});
+ if(!readerCameraCapturing)readerCameraFrame=requestAnimationFrame(readerCameraLoop);
+}
+async function startReaderCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error("A câmera exige que o AXIS esteja aberto pelo endereço HTTPS em um navegador compatível.");
+  if(readerCameraStream)stopReaderCamera();
+  readerState.image=null;readerState.corners=[];readerCameraCapturing=false;r$("readerResult").classList.remove("show");
+  r$("readerCameraWrap").classList.add("active");r$("readerStart").disabled=true;r$("readerStop").disabled=false;
+  readerCameraMessage("Solicitando acesso à câmera traseira…");
+  readerCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+  const video=r$("readerVideo");video.srcObject=readerCameraStream;await video.play();
+  const track=readerCameraStream.getVideoTracks()[0];if(track&&track.applyConstraints){try{await track.applyConstraints({focusMode:"continuous"});}catch(_error){}}
+  readerCameraMessage("Alinhe o cartão inteiro na moldura. A captura será automática.");
+  readerSay("Câmera ativa. Centralize a folha inteira no enquadramento e mantenha o celular firme. Não toque na tela para calibrar ou fotografar.","info");
+  readerCameraFrame=requestAnimationFrame(readerCameraLoop);
+ }catch(error){stopReaderCamera();readerSay(error.message||"Não foi possível abrir a câmera. Verifique a permissão do navegador.","error");}
+}
+r$("readerStart").addEventListener("click",startReaderCamera);
+r$("readerStop").addEventListener("click",()=>{stopReaderCamera();readerCameraMessage("Câmera pausada.");readerSay("Leitura automática pausada.","info");});
+r$("readerStudent").addEventListener("change",()=>{previewExistingForSelectedStudent();if(readerCameraStream)readerCameraMessage("Aluno selecionado. Alinhe o próximo cartão para leitura automática.");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopReaderCamera();});
+window.addEventListener("pagehide",stopReaderCamera);
 r$("readerRedo").addEventListener("click",()=>{
  const recordId=readerState.currentRecordId;if(!recordId)return;
  readerState.authorizedReplacement=recordId;readerState.results.delete(recordId);
@@ -686,7 +751,7 @@ r$("readerRun").addEventListener("click",()=>{
   const student=readerState.students[Number(idx)],key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
   if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo comporta de 1 a 40 questões.");
   if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
-  if(readerState.corners.length!==4)throw Error("Marque os quatro cantos da folha antes da leitura.");
+  if(readerState.corners.length!==4)throw Error("A captura automática ainda não definiu o enquadramento. Inicie a leitura pela câmera.");
   const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges);
   saveAssessmentConfig();
   const recordId=makeRecordId(assessment.id,student.key),existing=readReadingHistory().find(item=>item.id===recordId),authorized=readerState.authorizedReplacement===recordId;
@@ -712,6 +777,6 @@ r$("readerRun").addEventListener("click",()=>{
  }catch(error){readerSay(error.message||"Falha ao ler o cartão.","error");}
 });
 refreshReadingHistory();
-console.info("AXIS 0.1 iniciado.");
+console.info("AXIS leitor móvel com captura automática iniciado.");
 </script>
 </body></html>
