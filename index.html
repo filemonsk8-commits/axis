@@ -936,9 +936,34 @@ async function startReaderCamera(){
   readerState.image=null;readerState.corners=[];readerCameraCapturing=false;r$("readerResult").classList.remove("show");
   r$("readerCameraWrap").classList.add("active");r$("readerStart").disabled=true;r$("readerStop").disabled=false;
   readerCameraMessage("ABRINDO CÂMERA TRASEIRA…");readerProgress("Abrindo câmera",5,"Solicitando permissão e iniciando a câmera traseira.",true);
-  readerCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:0.707}}});
+  // Cada aparelho anuncia resoluções e recursos diferentes. Usamos apenas
+  // preferências (ideal), sem exigir proporção/resolução que possa bloquear tablets.
+  const tentativasCamera=[
+   {audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}},
+   {audio:false,video:{facingMode:{ideal:"environment"}}},
+   {audio:false,video:true}
+  ];
+  let erroCamera=null;
+  for(const constraints of tentativasCamera){
+   try{readerCameraStream=await navigator.mediaDevices.getUserMedia(constraints);break;}
+   catch(error){erroCamera=error;}
+  }
+  if(!readerCameraStream)throw erroCamera||new Error("Nenhuma câmera compatível foi encontrada.");
   const video=r$("readerVideo");video.srcObject=readerCameraStream;await video.play();
-  const track=readerCameraStream.getVideoTracks()[0];if(track&&track.applyConstraints&&track.getCapabilities){try{const caps=track.getCapabilities();if(caps.focusMode&&caps.focusMode.includes("continuous"))await track.applyConstraints({advanced:[{focusMode:"continuous"}]});}catch(_error){}}
+  const track=readerCameraStream.getVideoTracks()[0];
+  if(track&&track.applyConstraints&&track.getCapabilities){
+   try{
+    const caps=track.getCapabilities(),advanced={};
+    if(Array.isArray(caps.focusMode)&&caps.focusMode.includes("continuous"))advanced.focusMode="continuous";
+    if(Array.isArray(caps.exposureMode)&&caps.exposureMode.includes("continuous"))advanced.exposureMode="continuous";
+    if(Array.isArray(caps.whiteBalanceMode)&&caps.whiteBalanceMode.includes("continuous"))advanced.whiteBalanceMode="continuous";
+    if(Object.keys(advanced).length)await track.applyConstraints({advanced:[advanced]});
+   }catch(_error){}
+  }
+  const settings=track&&track.getSettings?track.getSettings():{};
+  const cameraInfo=settings.width&&settings.height?("Câmera ativa · "+settings.width+"×"+settings.height):"Câmera ativa";
+  readerCameraMessage("POSICIONE O CARTÃO INTEIRO NA MOLDURA");
+  readerProgress("Procurando o cartão",15,cameraInfo+". A captura será automática quando detectar o cartão estável.",true);
   readerCameraMessage("POSICIONE O CARTÃO INTEIRO NA MOLDURA");readerProgress("Procurando o cartão",15,"Câmera ativa. A captura será automática quando detectar o cartão estável.",true);
   readerSay("Câmera ativa. Centralize a folha inteira no enquadramento e mantenha o celular firme. Não toque na tela para calibrar ou fotografar.","info");
   readerCameraFrame=requestAnimationFrame(readerCameraLoop);
