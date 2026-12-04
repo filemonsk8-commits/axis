@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AXIS — Integração SIAP",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Aplicativo independente para preparar o lançamento da Prova de Bloco no SIAP.",
   "permissions": [
     "activeTab",
