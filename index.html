@@ -394,7 +394,7 @@ r$("readerRun").addEventListener("click",()=>{
   const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges);
   saveAssessmentConfig();
   const recordId=makeRecordId(assessment.id,student.key),existing=readReadingHistory().find(item=>item.id===recordId),authorized=readerState.authorizedReplacement===recordId;
-  if(readerState.results.has(recordId)||(existing&&!authorized)){
+  if((readerState.results.has(recordId)&&!authorized)||(existing&&!authorized)){
    if(existing)renderSavedEntry(existing,true);else r$("readerRedo").style.display="inline-flex";
    readerState.currentRecordId=recordId;
    throw Error("Este estudante já tem resultado nesta avaliação. Confira o registro; para substituir, use “Autorizar substituição desta leitura”.");
