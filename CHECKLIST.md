@@ -166,3 +166,12 @@
 - [x] Atualizar cache PWA para v30.
 - [ ] Validar com cartão físico que o recorte está alinhado às bolinhas e que as respostas são lidas corretamente.
 - [ ] Ajustar a detecção de alinhamento e confiança OMR com imagens reais; não considerar a leitura validada sem esse teste.
+
+
+## Organização da tela e progresso proporcional (04/12/2026)
+- [x] Separar visualmente o cadastro de turmas/estudantes da área de gabarito e leitura.
+- [x] Colocar a área de gabarito e leitor imediatamente abaixo do cadastro, em um cartão próprio.
+- [x] Exibir no gabarito a quantidade marcada, o percentual correspondente e uma barra proporcional ao total de questões configurado.
+- [x] Fazer a análise OMR avançar conforme as questões efetivamente processadas, de acordo com o total configurado (de 1 a 40), em vez de permanecer em um percentual fixo.
+- [x] Atualizar o cache PWA para `axis-shell-v31`.
+- [ ] Validar a disposição e a atualização dos percentuais em Android real, com avaliações de diferentes quantidades de questões.
