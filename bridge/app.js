@@ -79,6 +79,57 @@
       : "Lista de estudantes identificada. A etapa, a série ou a disciplina não foram reconhecidas com segurança nesta tela.";
   }
 
+  function gerarQrParaCelular(response) {
+    const painel = $("mobileTransfer");
+    const destino = $("classQr");
+    const status = $("shareQrStatus");
+    if (!painel || !destino || !status) return;
+
+    try {
+      if (typeof qrcode !== "function") {
+        throw new Error("O gerador de QR local não foi carregado.");
+      }
+      const contexto = response.contexto || {};
+      const disciplina = response.disciplina || {};
+      const pacote = {
+        v: 1,
+        f: response.fingerprint || "",
+        x: {
+          e: contexto.etapa || "",
+          r: contexto.serie || "",
+          y: contexto.anoLetivo || "",
+          b: contexto.bimestre || null,
+          t: contexto.turno || "",
+          d: contexto.descricao || ""
+        },
+        d: {
+          n: disciplina.nome || "",
+          a: Array.isArray(disciplina.opcoes) ? disciplina.opcoes : []
+        },
+        s: (response.alunos || []).map(aluno => [
+          Number(aluno.chamada),
+          String(aluno.nome || ""),
+          aluno.transferido ? 1 : 0
+        ])
+      };
+      if (!pacote.s.length) throw new Error("A turma não contém estudantes para compartilhar.");
+
+      const texto = "AXIS1:" + btoa(unescape(encodeURIComponent(JSON.stringify(pacote))));
+      const qr = qrcode(0, "L");
+      qr.addData(texto, "Byte");
+      qr.make();
+
+      destino.replaceChildren();
+      destino.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+      painel.classList.add("show");
+      status.textContent = pacote.s.length + " estudantes preparados. Escaneie este código no AXIS do celular.";
+    } catch (error) {
+      destino.replaceChildren();
+      painel.classList.add("show");
+      status.textContent = error.message || "Não foi possível gerar o QR Code. Atualize a turma e tente novamente.";
+    }
+  }
+
   async function scanSiap() {
     if (scanRunning) return;
     scanRunning = true;
@@ -91,6 +142,7 @@
         activeTabId = null;
         setConnection(false, "Nenhuma aba ativa", "Abra a turma no SIAP.");
         $("classContext").textContent = "Aguardando a turma aberta no SIAP.";
+        $("mobileTransfer")?.classList.remove("show");
         return;
       }
 
@@ -104,12 +156,14 @@
         roster = null;
         setConnection(false, "Turma do SIAP não identificada", response?.erro || "Abra a tela de lançamento da turma.");
         $("classContext").textContent = "A lista, a etapa e a disciplina serão preenchidas assim que a tela de lançamento for reconhecida.";
+        $("mobileTransfer")?.classList.remove("show");
         return;
       }
 
       roster = response;
       preencherSeletorAlunos(response.alunos || []);
       exibirContextoSIAP(response);
+      gerarQrParaCelular(response);
 
       const contexto = response.contexto || {};
       const identificacao = contexto.serie || contexto.etapaLabel || "";
@@ -132,6 +186,7 @@
       roster = null;
       setConnection(false, "Abra a turma no SIAP", "A extensão precisa estar instalada e a página do SIAP deve ser recarregada.");
       $("classContext").textContent = "Não foi possível ler os dados da turma. Nenhuma informação foi alterada no SIAP.";
+      $("mobileTransfer")?.classList.remove("show");
       $("launch").disabled = true;
       setStatus("Ainda não foi possível conectar à turma. Abra a página de lançamento do SIAP, atualize-a e abra novamente o AXIS.", "warn");
     } finally {
