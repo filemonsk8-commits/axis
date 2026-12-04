@@ -650,9 +650,13 @@ r$("loadRoster").addEventListener("click",()=>{
 let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false;
 const READER_FRAME_RATIO=0.707;
 function readerCropRect(width,height){
- const ratio=width/height;
- if(ratio>READER_FRAME_RATIO){const sw=height*READER_FRAME_RATIO;return {sx:(width-sw)/2,sy:0,sw,sh:height};}
- const sh=width/READER_FRAME_RATIO;return {sx:0,sy:(height-sh)/2,sw:width,sh};
+ if(!width||!height)throw new Error("A câmera ainda não forneceu as dimensões da imagem.");
+ const ratio=width/height;let crop;
+ if(ratio>READER_FRAME_RATIO){const sw=height*READER_FRAME_RATIO;crop={sx:(width-sw)/2,sy:0,sw,sh:height};}
+ else{const sh=width/READER_FRAME_RATIO;crop={sx:0,sy:(height-sh)/2,sw:width,sh};}
+ // A moldura visual ocupa os 90% centrais do quadro; o recorte acompanha essa área.
+ const mx=crop.sw*.05,my=crop.sh*.05;
+ return {sx:crop.sx+mx,sy:crop.sy+my,sw:crop.sw-2*mx,sh:crop.sh-2*my};
 }
 function stopReaderCamera(){
  if(readerCameraFrame)cancelAnimationFrame(readerCameraFrame);
@@ -667,11 +671,23 @@ function readerAnalyzeFrame(video){
  const ctx=sample.getContext("2d",{willReadFrequently:true}),crop=readerCropRect(video.videoWidth,video.videoHeight);
  ctx.drawImage(video,crop.sx,crop.sy,crop.sw,crop.sh,0,0,sample.width,sample.height);
  const data=ctx.getImageData(0,0,sample.width,sample.height).data,gray=new Uint8Array(sample.width*sample.height);
- let bright=0,edges=0,varianceSum=0,mean=0;
- for(let i=0,p=0;i<data.length;i+=4,p++){const lum=Math.round(data[i]*.299+data[i+1]*.587+data[i+2]*.114);gray[p]=lum;mean+=lum;if(lum>178)bright++;}
+ let bright=0,edges=0,mean=0;
+ for(let i=0,p=0;i<data.length;i+=4,p++){
+  const lum=Math.round(data[i]*.299+data[i+1]*.587+data[i+2]*.114);
+  gray[p]=lum;mean+=lum;if(lum>178)bright++;
+ }
  mean/=gray.length;
- for(let y=1;y<sample.height;y++)for(let x=1;x<sample.width;x++){const p=y*sample.width+x,d=Math.abs(gray[p]-gray[p-1])+Math.abs(gray[p]-gray[p-sample.width]);if(d>38)edges++;varianceSum+=Math.abs(gray[p]-mean);}
- return {gray,brightRatio:bright/gray.length,edgeRatio:edges/((sample.width-1)*(sample.height-1)),contrast:varianceSum/gray.length};
+ let deviation=0,lapSum=0,lapSq=0,lapN=0;
+ for(let y=1;y<sample.height-1;y++)for(let x=1;x<sample.width-1;x++){
+  const p=y*sample.width+x;
+  const gx=Math.abs(gray[p]-gray[p-1]),gy=Math.abs(gray[p]-gray[p-sample.width]);
+  if(gx+gy>38)edges++;
+  deviation+=Math.abs(gray[p]-mean);
+  const lap=4*gray[p]-gray[p-1]-gray[p+1]-gray[p-sample.width]-gray[p+sample.width];
+  lapSum+=lap;lapSq+=lap*lap;lapN++;
+ }
+ const lapMean=lapSum/lapN,sharpness=Math.max(0,lapSq/lapN-lapMean*lapMean);
+ return {gray,mean,brightRatio:bright/gray.length,edgeRatio:edges/((sample.width-2)*(sample.height-2)),contrast:deviation/gray.length,sharpness};
 }
 function readerAutoCapture(video){
  if(readerCameraCapturing)return;readerCameraCapturing=true;
@@ -690,7 +706,8 @@ function readerAutoCapture(video){
 }
 function readerCameraLoop(){
  const video=r$("readerVideo");
- if(!readerCameraStream||!video||video.readyState<2){readerCameraFrame=requestAnimationFrame(readerCameraLoop);return;}
+ if(!readerCameraStream)return;
+ if(!video||video.readyState<2){readerCameraFrame=requestAnimationFrame(readerCameraLoop);return;}
  const now=performance.now();
  if(now-readerCameraLastSample>=220){
   readerCameraLastSample=now;
@@ -698,13 +715,13 @@ function readerCameraLoop(){
    const frame=readerAnalyzeFrame(video),previous=readerCameraPrevious;let movement=Infinity;
    if(previous){let total=0;for(let i=0;i<frame.gray.length;i++)total+=Math.abs(frame.gray[i]-previous[i]);movement=total/frame.gray.length;}
    readerCameraPrevious=frame.gray;
-   const hasPaper=frame.brightRatio>.36&&frame.edgeRatio>.018&&frame.contrast>18,stable=previous&&movement<4.8;
+   const hasPaper=frame.mean>68&&frame.mean<246&&frame.brightRatio>.34&&frame.edgeRatio>.018&&frame.contrast>18&&frame.sharpness>12,stable=previous&&movement<4.2;
    if(hasPaper&&stable){
     if(!readerCameraStableSince)readerCameraStableSince=now;
-    const remaining=Math.max(0,1400-(now-readerCameraStableSince));
+    const remaining=Math.max(0,1700-(now-readerCameraStableSince));
     readerCameraMessage(remaining>0?"Cartão reconhecido. Mantenha parado…":"Capturando automaticamente…");
     if(remaining===0)readerAutoCapture(video);
-   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?"Enquadre a folha inteira dentro da moldura":"Aguardando a imagem ficar estável…");}
+   }else{readerCameraStableSince=0;readerCameraMessage(!hasPaper?(frame.sharpness<=12?"Ajustando o foco: mantenha a folha nítida e bem iluminada":"Enquadre a folha inteira e evite sombras"):"Aguardando a imagem ficar estável…");}
   }catch(_error){readerCameraStableSince=0;readerCameraMessage("Ajustando a imagem da câmera…");}
  }
  if(!readerCameraCapturing)readerCameraFrame=requestAnimationFrame(readerCameraLoop);
@@ -716,9 +733,9 @@ async function startReaderCamera(){
   readerState.image=null;readerState.corners=[];readerCameraCapturing=false;r$("readerResult").classList.remove("show");
   r$("readerCameraWrap").classList.add("active");r$("readerStart").disabled=true;r$("readerStop").disabled=false;
   readerCameraMessage("Solicitando acesso à câmera traseira…");
-  readerCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+  readerCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:0.707}}});
   const video=r$("readerVideo");video.srcObject=readerCameraStream;await video.play();
-  const track=readerCameraStream.getVideoTracks()[0];if(track&&track.applyConstraints){try{await track.applyConstraints({focusMode:"continuous"});}catch(_error){}}
+  const track=readerCameraStream.getVideoTracks()[0];if(track&&track.applyConstraints&&track.getCapabilities){try{const caps=track.getCapabilities();if(caps.focusMode&&caps.focusMode.includes("continuous"))await track.applyConstraints({advanced:[{focusMode:"continuous"}]});}catch(_error){}}
   readerCameraMessage("Alinhe o cartão inteiro na moldura. A captura será automática.");
   readerSay("Câmera ativa. Centralize a folha inteira no enquadramento e mantenha o celular firme. Não toque na tela para calibrar ou fotografar.","info");
   readerCameraFrame=requestAnimationFrame(readerCameraLoop);
