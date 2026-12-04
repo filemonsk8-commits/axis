@@ -166,7 +166,7 @@ function restoreAssessmentConfig(){
  try{const config=JSON.parse(localStorage.getItem(CONFIG_KEY)||"null");if(!config)return;
   if(typeof config.nome==="string")r$("readerEvaluation").value=config.nome;
   if(["fundamental","medio","tecnico"].includes(config.etapa))r$("readerLevel").value=config.etapa;
-  if(/^\\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
+  if(/^\d+$/.test(String(config.questoes||"")))r$("readerCount").value=config.questoes;
   if(typeof config.gabarito==="string")r$("readerKey").value=config.gabarito;
   if(typeof config.distribuicao==="string")r$("readerSubjects").value=config.distribuicao;
  }catch(error){console.warn("AXIS: configuração anterior inválida.",error);}
