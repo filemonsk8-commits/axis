@@ -191,3 +191,11 @@
 - [x] Remover os controles duplicados e confirmar IDs únicos da câmera e do progresso.
 - [x] Atualizar o cache PWA para `axis-shell-v33`.
 - [ ] Confirmar a nova disposição visual no Android após atualização do aplicativo.
+
+
+## Correção da tela de captura (04/12/2026)
+- [x] Deixar o quadro de captura visível mesmo antes de ligar a câmera, como área de pré-visualização.
+- [x] Ocultar o vídeo vazio enquanto a câmera não estiver ativa e mostrar instrução no quadro.
+- [x] Conferir no HTML uma única ocorrência do botão de iniciar e do botão de pausar.
+- [x] Atualizar cache PWA para `axis-shell-v34` para evitar servir a tela anterior.
+- [ ] Conferir visualmente no tablet após atualização.
