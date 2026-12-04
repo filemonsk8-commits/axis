@@ -69,12 +69,6 @@
         estado = "DUPLA_OU_DUVIDOSA";
       }
       resultados.push({questao:q+1,resposta,estado,intensidades:valores});
-      if (typeof opcoes.onProgress === "function") {
-        opcoes.onProgress(q + 1, total);
-        if ((q + 1) % 4 === 0 || q + 1 === total) {
-          await new Promise(resolve => requestAnimationFrame(resolve));
-        }
-      }
     }
     return resultados;
   }
@@ -151,6 +145,12 @@
       if(marcadas.length===1 && maior-segundo>=0.045){estado="LIDA";resposta=marcadas[0].letra;}
       else if(marcadas.length>1 || (maior>=limiar && maior-segundo<0.045)){estado="DUPLA_OU_DUVIDOSA";}
       resultados.push({questao:q+1,resposta,estado,intensidades:valores});
+      if (typeof opcoes.onProgress === "function") {
+        opcoes.onProgress(q + 1, total);
+        if ((q + 1) % 4 === 0 || q + 1 === total) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+      }
     }
     return resultados;
   }
