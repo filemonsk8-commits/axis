@@ -33,6 +33,10 @@
 - [x] Correção do ciclo de animação: ao pausar/encerrar a câmera, a análise não agenda novos ciclos.
 - [x] Compilação sintática do JavaScript inline sem erros após as alterações.
 
+- [x] Inicialização adaptativa da câmera: tenta preferências de resolução sem impor proporção fixa e usa alternativas quando um navegador/dispositivo rejeita a primeira configuração.
+- [x] Aplicar foco, exposição e balanço de branco contínuos somente quando o aparelho informa suporte.
+- [x] Exibir a resolução efetivamente fornecida pela câmera para facilitar diagnóstico entre dispositivos.
+
 ### Ainda pendente — não marcar como concluído antes de validar
 
 - [ ] Testar abertura e permissão da câmera em Android real.
@@ -124,3 +128,12 @@
 - [x] Atualizar cache PWA para v26.
 - [x] Validar sintaxe do JavaScript inline após as alterações.
 - [ ] Testar a sequência visual em Android real e ajustar o texto/tempo conforme a experiência.
+
+
+## Compatibilidade entre dispositivos móveis (04/12/2026)
+- [x] Remover exigência de proporção fixa na solicitação da câmera.
+- [x] Implementar três tentativas progressivas de abertura da câmera, com fallback para dispositivos/navegadores mais restritivos.
+- [x] Solicitar recursos automáticos de foco, exposição e balanço de branco somente quando disponíveis.
+- [x] Informar a resolução real retornada pelo dispositivo.
+- [x] Atualizar cache do PWA para v27.
+- [ ] Testar em tablet e em pelo menos dois modelos diferentes de celular; compatibilidade real ainda não validada.
