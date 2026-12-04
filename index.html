@@ -65,7 +65,7 @@ footer{text-align:center;margin:22px 8px 0;color:#8795a6;font-size:10px;line-hei
 .reader-progress p{margin:8px 0 0;font-size:14px;color:#52677f;line-height:1.45}
 .reader-progress.busy .reader-progress-top:before{content:"";width:13px;height:13px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:readerSpin .8s linear infinite}
 @keyframes readerSpin{to{transform:rotate(360deg)}}
-.reader-camera-wrap{display:none;position:relative;width:min(100%,430px);aspect-ratio:0.707;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
+.reader-camera-wrap{display:none;position:relative;width:min(100%,390px);aspect-ratio:0.74;margin:14px auto 0;background:#071321;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #0b1b3025}
 .reader-camera-wrap.active{display:block}
 .reader-camera-wrap video{display:block;width:100%;height:100%;object-fit:cover}
 .reader-guide{position:absolute;inset:5%;border:2px solid #38bdf8;border-radius:5px;box-shadow:0 0 0 999px #06142655;pointer-events:none}
@@ -195,11 +195,11 @@ Sociologia: 36-40</textarea>
  </div>
  <div id="readerCameraWrap" class="reader-camera-wrap">
   <video id="readerVideo" playsinline muted></video>
-  <div class="reader-guide" aria-hidden="true">
+  <div class="reader-guide answer-guide" aria-hidden="true">
    <span class="reader-guide-corner tl"></span><span class="reader-guide-corner tr"></span>
    <span class="reader-guide-corner bl"></span><span class="reader-guide-corner br"></span>
   </div>
-  <div id="readerCameraCaption" class="reader-camera-caption">Alinhe o cartão inteiro dentro da moldura</div>
+  <div id="readerCameraCaption" class="reader-camera-caption">Enquadre somente a área das bolinhas A–E</div>
  </div>
  <canvas id="readerCaptureCanvas" hidden></canvas>
  <img id="readerImage" class="reader-photo" alt="Captura automática do cartão" style="display:none">
@@ -845,15 +845,15 @@ r$("loadRoster").addEventListener("click",()=>{
 });
 // A antiga importação por QR dependia de uma tela no computador e foi retirada do fluxo móvel.
 
-/* Câmera móvel AXIS — enquadramento fixo, captura e leitura automáticas. */
+/* Câmera móvel AXIS — enquadramento direto na região do gabarito, captura e leitura automáticas. */
 let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false;
-const READER_FRAME_RATIO=0.707;
+const READER_FRAME_RATIO=0.74;
 function readerCropRect(width,height){
  if(!width||!height)throw new Error("A câmera ainda não forneceu as dimensões da imagem.");
  const ratio=width/height;let crop;
  if(ratio>READER_FRAME_RATIO){const sw=height*READER_FRAME_RATIO;crop={sx:(width-sw)/2,sy:0,sw,sh:height};}
  else{const sh=width/READER_FRAME_RATIO;crop={sx:0,sy:(height-sh)/2,sw:width,sh};}
- // A moldura visual ocupa os 90% centrais do quadro; o recorte acompanha essa área.
+ // A moldura vertical acompanha somente a região física do gabarito (duas colunas de bolhas).
  const mx=crop.sw*.05,my=crop.sh*.05;
  return {sx:crop.sx+mx,sy:crop.sy+my,sw:crop.sw-2*mx,sh:crop.sh-2*my};
 }
@@ -929,11 +929,11 @@ function readerCameraLoop(){
     if(remaining===0)readerAutoCapture(video);
    }else{
     readerCameraStableSince=0;
-    let detail="Enquadre a folha inteira e mantenha o aparelho firme.";
+    let detail="Enquadre somente a área das bolinhas A–E e mantenha o aparelho firme.";
     if(frame.mean<=42)detail="Imagem muito escura. Aproxime-se de uma fonte de luz.";
     else if(frame.mean>=252)detail="Imagem muito clara. Evite apontar para a luz ou reflexos.";
     else if(frame.sharpness<=3.5)detail="Imagem sem nitidez suficiente. Afaste um pouco o aparelho e aguarde o foco.";
-    else if(frame.edgeRatio<=.004||frame.contrast<=7)detail="Não identifiquei detalhes suficientes da folha. Coloque o cartão sobre uma superfície lisa e contrastante.";
+    else if(frame.edgeRatio<=.004||frame.contrast<=7)detail="Não identifiquei as linhas e bolinhas do gabarito. Aproxime a câmera da área de respostas.";
     else if(!stable)detail="Cartão possivelmente enquadrado. Segure o aparelho parado por um instante.";
     readerCameraMessage(papelProvavel?"IMAGEM DETECTADA · ESTABILIZANDO…":"AJUSTE A POSIÇÃO OU A ILUMINAÇÃO");
     readerProgress("Procurando o cartão",papelProvavel?30:15,detail,true);
@@ -975,10 +975,10 @@ async function startReaderCamera(){
   }
   const settings=track&&track.getSettings?track.getSettings():{};
   const cameraInfo=settings.width&&settings.height?("Câmera ativa · "+settings.width+"×"+settings.height):"Câmera ativa";
-  readerCameraMessage("POSICIONE O CARTÃO INTEIRO NA MOLDURA");
+  readerCameraMessage("ENQUADRE SOMENTE AS BOLINHAS A–E");
   readerProgress("Procurando o cartão",15,cameraInfo+". A captura será automática quando detectar o cartão estável.",true);
-  readerCameraMessage("POSICIONE O CARTÃO INTEIRO NA MOLDURA");readerProgress("Procurando o cartão",15,"Câmera ativa. A captura será automática quando detectar o cartão estável.",true);
-  readerSay("Câmera ativa. Centralize a folha inteira no enquadramento e mantenha o celular firme. Não toque na tela para calibrar ou fotografar.","info");
+  readerCameraMessage("ENQUADRE SOMENTE AS BOLINHAS A–E");readerProgress("Procurando o cartão",15,"Câmera ativa. A captura será automática quando detectar o cartão estável.",true);
+  readerSay("Câmera ativa. Aponte somente para a região das bolinhas A–E, incluindo as duas colunas. Não precisa mostrar o restante da folha.","info");
   readerCameraFrame=requestAnimationFrame(readerCameraLoop);
  }catch(error){stopReaderCamera();readerSay(error.message||"Não foi possível abrir a câmera. Verifique a permissão do navegador.","error");}
 }
