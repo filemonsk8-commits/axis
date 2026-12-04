@@ -96,6 +96,7 @@ Uma turma por vez. A extensão trabalha sobre a turma que já está aberta; não
 ## Instalação para teste
 
 - **Chrome / Edge / navegadores Chromium:** baixe o ZIP, extraia a pasta e carregue a pasta principal em `chrome://extensions` ou `edge://extensions`, com o modo de desenvolvedor ativado.
+- Ao clicar no ícone do AXIS com o SIAP aberto, a extensão tenta carregar a integração diretamente na aba atual e abre o aplicativo independente. O comando **RELER TURMA DO SIAP / GERAR QR** permite repetir a leitura sem fechar o AXIS.
 - **Firefox:** use o arquivo `manifest.firefox.json` como `manifest.json` dentro de uma cópia da pasta da extensão e carregue temporariamente em `about:debugging#/runtime/this-firefox`. Para uso permanente, será necessário assinar/distribuir a extensão pelo canal de complementos do Firefox.
 - **Safari:** a WebExtension serve como base, mas requer empacotamento como Safari Web Extension em um aplicativo Apple.
 
