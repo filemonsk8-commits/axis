@@ -93,3 +93,12 @@
 
 
 - 2026-12-04 — Fontes e controles ampliados; criado cadastro local de turmas e estudantes no celular; cache atualizado para v23.
+
+
+## Gabarito visual por bolinhas (04/12/2026)
+- [x] Substituir digitação da sequência de letras por grade visual de alternativas A–E.
+- [x] Uma bolinha por alternativa em cada questão; apenas uma resposta correta selecionada por questão.
+- [x] Mostrar progresso de respostas marcadas em relação ao total configurado.
+- [x] Salvar automaticamente cada toque na configuração local e restaurar o gabarito salvo.
+- [x] Recriar a grade conforme a quantidade de questões selecionada (até 40).
+- [ ] Teste físico no celular, incluindo marcação, restauração e correção de um cartão real.
