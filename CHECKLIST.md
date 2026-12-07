@@ -1,6 +1,6 @@
 # AXIS — Checklist de desenvolvimento
 
-Última atualização: 04/12/2026
+Última atualização: 07/12/2026
 
 ## Regra fixa do projeto
 
@@ -199,3 +199,20 @@
 - [x] Conferir no HTML uma única ocorrência do botão de iniciar e do botão de pausar.
 - [x] Atualizar cache PWA para `axis-shell-v34` para evitar servir a tela anterior.
 - [ ] Conferir visualmente no tablet após atualização.
+
+
+## Proteção contra travamento do OMR e correção manual de emergência (07/12/2026)
+
+- [x] Reduzir a resolução usada na comparação de estabilidade da câmera para diminuir ruído entre quadros.
+- [x] Tornar a tolerância de movimento menos rígida para facilitar a estabilização em câmeras de celulares e tablets.
+- [x] Encerrar a tentativa automática após 15 segundos sem estabilização, informando que nenhum resultado foi lançado.
+- [x] Criar modo de correção manual de emergência com alternativas A–E para até 40 questões.
+- [x] Permitir deixar questões sem resposta, contabilizadas como em branco.
+- [x] Usar o mesmo estudante, avaliação, bimestre, gabarito, distribuição por disciplina e histórico local do fluxo OMR.
+- [x] Identificar no resultado se a correção foi manual ou automática.
+- [x] Impedir que uma leitura OMR sem nenhuma marcação seja salva como resultado.
+- [x] Manter o salvamento oficial no SIAP fora do aplicativo; nenhum envio automático foi criado.
+- [x] Atualizar o cache PWA para `axis-shell-v35`.
+- [ ] Testar o modo manual no celular e confirmar a contagem de acertos, brancos e disciplinas.
+- [ ] Testar novamente a estabilização da câmera e a leitura OMR com cartões físicos reais.
+- [ ] Validar o alinhamento e a precisão das marcações; o leitor ainda não está certificado para uso sem conferência do professor.
