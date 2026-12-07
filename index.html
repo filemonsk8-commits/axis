@@ -1342,7 +1342,19 @@ r$("readerRun").addEventListener("click",async()=>{
    questoes:total,
    onProgress:(done,quantity)=>readerProgress("Analisando respostas",84+Math.round(done/quantity*14),"Lendo "+done+" de "+quantity+" questões ("+Math.round(done/quantity*100)+"%).",true)
   }),corrected=AXISCardReader.corrigir(answers,key);
-  if(corrected.emBranco===total)throw Error("O OMR não encontrou nenhuma marcação. O resultado não foi salvo para evitar uma correção falsa. Tente novamente ou use a correção manual.");
+  const revisar=corrected.itens.filter(item=>item.estado!=="LIDA").map(item=>item.questao);
+  if(revisar.length){
+   const duvidas=corrected.itens.filter(item=>item.estado==="DUPLA_OU_DUVIDOSA").map(item=>item.questao);
+   const brancas=corrected.itens.filter(item=>item.estado==="EM_BRANCO").map(item=>item.questao);
+   const partes=[];
+   if(duvidas.length)partes.push("duvidosas: "+duvidas.join(", "));
+   if(brancas.length)partes.push("sem leitura: "+brancas.join(", "));
+   readerProgress("Conferência necessária",90,"O OMR identificou "+duvidas.length+" questão(ões) duvidosa(s) e "+brancas.length+" sem leitura. Nenhum resultado automático foi salvo.",false);
+   readerSay("Leitura bloqueada para evitar acertos incorretos. Confira as questões — "+partes.join(" | ")+". Use a correção manual para registrar o resultado conferido.","error");
+   r$("readerManualOpen").click();
+   r$("readerManualPanel").scrollIntoView({behavior:"smooth",block:"start"});
+   return;
+  }
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
    id:recordId,method:"OMR",className:r$("readerClassSelect").value||r$("readerClassName").value.trim(),assessment,student:{key:student.key,name:student.name,call:student.call||""},
