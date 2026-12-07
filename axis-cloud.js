@@ -5,6 +5,7 @@
 
   const $ = id => document.getElementById(id);
   const LOCAL_DIRTY_KEY = "axis-cloud-dirty-classes-v1";
+  const ASSESSMENT_DIRTY_KEY = "axis-cloud-assessment-dirty-v1";
   const clientConfig = window.AXIS_CLOUD_CONFIG || {};
   let cloud = null;
   let user = null;
@@ -415,12 +416,20 @@
     const ranges = parseSubjectRanges($("readerSubjects").value, total);
     const assessment = getAssessmentDetails(total, key, ranges);
     const classRow = await getClassByName(className);
-    if (!classRow) return;
+    if (!classRow) return false;
     await upsertAssessment(assessment, classRow.id);
+    localStorage.removeItem(ASSESSMENT_DIRTY_KEY);
+    return true;
   }
 
   function queueCurrentAssessmentSync() {
-    if (!user || !cloud || restoringCloudAssessment) return;
+    if (restoringCloudAssessment) return;
+    try { localStorage.setItem(ASSESSMENT_DIRTY_KEY, "1"); } catch (_) {}
+    if (!user || !cloud) return;
+    if (!navigator.onLine) {
+      setStatus("Gabarito alterado e guardado neste aparelho. Será sincronizado quando a internet voltar.", "info");
+      return;
+    }
     clearTimeout(assessmentTimer);
     assessmentTimer = setTimeout(() => {
       saveCurrentAssessment().catch(error => {
@@ -457,8 +466,12 @@
 
       const currentClass = $("readerClassSelect").value;
       if (currentClass) {
-        const restored = await restoreLatestAssessment(currentClass);
-        if (!restored) await saveCurrentAssessment();
+        if (localStorage.getItem(ASSESSMENT_DIRTY_KEY) === "1") {
+          await saveCurrentAssessment();
+        } else {
+          const restored = await restoreLatestAssessment(currentClass);
+          if (!restored) await saveCurrentAssessment();
+        }
       }
       await pullCloudReadings();
       subscribeRealtime();
