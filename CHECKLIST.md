@@ -299,3 +299,17 @@
 - [x] Atualizar cache PWA para `axis-shell-v40`.
 - [ ] Calibrar as coordenadas e a detecção de preenchimento com fotografias reais de cartões e gabaritos conhecidos.
 - [ ] Validar a leitura completa em Android/tablet, incluindo questões apagadas, marcas fracas, rasuras e inclinação.
+
+
+## Reorganização do histórico de correções (07/12/2026)
+
+- [x] Substituir a tabela apertada por cartões individuais, mais legíveis no celular.
+- [x] Exibir estudante, chamada, turma, data, acertos, tipo de correção, questões em branco e duvidosas.
+- [x] Adicionar busca por estudante ou turma.
+- [x] Adicionar filtro por tipo: leitura automática OMR ou correção manual.
+- [x] Manter filtro por avaliação e abertura do resultado completo já salvo.
+- [x] Permitir expandir a conferência das respostas e situação de cada questão.
+- [x] Preservar os registros existentes no armazenamento local.
+- [x] Atualizar cache PWA para `axis-shell-v41`.
+- [x] Validar sintaxe do JavaScript inline e presença dos novos controles.
+- [ ] Conferir visualmente no celular/tablet e confirmar a facilidade de uso.
