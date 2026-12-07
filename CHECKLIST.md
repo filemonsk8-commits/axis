@@ -273,3 +273,18 @@
 - [ ] Confirmar no fluxo real que o endereço de confirmação de e-mail retorna corretamente ao AXIS; isso depende das configurações de URLs de autenticação do projeto.
 
 **Observação:** a base e a integração de código estão publicadas, mas o fluxo de autenticação e a sincronização entre dois aparelhos ainda não foram testados com uma conta real. Nenhuma conta ou senha foi criada em nome do professor.
+
+
+## Renomear turma preservando os vínculos (07/12/2026)
+
+- [x] Adicionar botão para renomear a turma selecionada usando o campo Nome da turma.
+- [x] Exigir seleção da turma e novo nome; impedir nomes vazios ou duplicados no dispositivo.
+- [x] Impedir renomeação quando há alterações na lista de estudantes ainda não salvas.
+- [x] Preservar o cadastro local de estudantes e os metadados cloudId ao salvar novamente uma turma.
+- [x] Atualizar a mesma linha de turma no Supabase pelo identificador cloudId, evitando criar outra turma.
+- [x] Quando a renomeação for offline, registrar a mudança pendente e processá-la antes de enviar as turmas locais.
+- [x] Preservar o vínculo de avaliações e leituras com o mesmo ID da turma.
+- [x] Atualizar o nome da turma guardado nos resultados existentes, tanto localmente quanto nos payloads na nuvem.
+- [x] Atualizar a seleção local e a turma lembrada após a alteração.
+- [x] Atualizar cache PWA para `axis-shell-v39`.
+- [ ] Validar renomeação com conta conectada em dois aparelhos e conferir que históricos e gabaritos continuam vinculados.
