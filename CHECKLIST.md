@@ -258,7 +258,8 @@
 - [x] Associar leituras antigas sem turma quando houver correspondência única e segura pelo nome/número de chamada; deixar ambiguidades no aparelho para não associar estudante errado.
 - [x] Manter alterações locais quando não houver internet e tentar novamente no evento de reconexão.
 - [x] Escutar alterações remotas via Supabase Realtime.
-- [x] Atualizar cache PWA para `axis-shell-v37` e incluir os scripts de sincronização no precache.
+- [x] Atualizar cache PWA para `axis-shell-v38` e incluir os scripts de sincronização no precache.
+- [x] Tentar carregar novamente a biblioteca de nuvem quando a conexão retornar após a abertura offline.
 
 ### Validação ainda necessária
 
