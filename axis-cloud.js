@@ -424,6 +424,14 @@
 
   function queueCurrentAssessmentSync() {
     if (restoringCloudAssessment) return;
+    const total = Number($("readerCount").value);
+    const key = $("readerKey").value.toUpperCase().replace(/[^ABCDE]/g, "");
+    if (!Number.isInteger(total) || total < 1 || total > 40 ||
+        key.length !== total || !$("readerEvaluation").value ||
+        !["1", "2", "3", "4"].includes($("readerBimester").value) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test($("readerDate").value) ||
+        !$("readerClassSelect").value && !$("readerClassName").value.trim()) return;
+    try { parseSubjectRanges($("readerSubjects").value, total); } catch (_) { return; }
     try { localStorage.setItem(ASSESSMENT_DIRTY_KEY, "1"); } catch (_) {}
     if (!user || !cloud) return;
     if (!navigator.onLine) {
@@ -467,10 +475,19 @@
       const currentClass = $("readerClassSelect").value;
       if (currentClass) {
         if (localStorage.getItem(ASSESSMENT_DIRTY_KEY) === "1") {
-          await saveCurrentAssessment();
+          try {
+            const saved = await saveCurrentAssessment();
+            if (!saved) await restoreLatestAssessment(currentClass);
+          } catch (error) {
+            console.warn("AXIS: configuração local ficou pendente na nuvem.", error);
+            await restoreLatestAssessment(currentClass).catch(() => false);
+          }
         } else {
           const restored = await restoreLatestAssessment(currentClass);
-          if (!restored) await saveCurrentAssessment();
+          if (!restored) {
+            try { await saveCurrentAssessment(); }
+            catch (error) { console.warn("AXIS: não foi possível enviar o gabarito local.", error); }
+          }
         }
       }
       await pullCloudReadings();
