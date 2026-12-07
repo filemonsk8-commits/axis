@@ -148,11 +148,48 @@ td,th{padding:12px 13px}
 .roster-review-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:11px}
 .roster-review-actions button{min-height:48px}
 @media(max-width:420px){.roster-review-row{grid-template-columns:58px minmax(0,1fr);}.roster-review-row select{grid-column:2}.roster-review-row small{grid-column:1/3}}
+
+.axis-cloud-card{margin:0 0 18px}
+.axis-cloud-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.axis-cloud-head h2{margin:0;color:var(--navy);font-size:19px}
+.axis-cloud-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.axis-cloud-form input{width:100%;min-height:48px;border:1px solid #d6e0eb;border-radius:10px;padding:11px;font:16px system-ui;color:var(--ink);background:#fbfdff}
+.axis-cloud-form .wide{grid-column:1/-1}
+.axis-cloud-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.axis-cloud-actions button{min-height:48px}
+.axis-cloud-signed{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.axis-cloud-online{background:#ecfdf5;color:#166534}
+@media(max-width:600px){.axis-cloud-form{grid-template-columns:1fr}.axis-cloud-form .wide{grid-column:auto}.axis-cloud-actions{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header class="top"><div class="brand"><img src="./axis-icon.svg" alt=""><div><div class="logo">AXIS</div><div class="sub">ASSISTENTE DE LANÇAMENTO</div></div></div><button id="install" class="install">Instalar AXIS</button></header>
 <main>
+<section class="card axis-cloud-card" id="axisCloudPanel">
+ <div class="axis-cloud-head">
+  <h2>Sincronização entre aparelhos</h2>
+  <span id="axisCloudBadge" class="tag">SÓ NESTE APARELHO</span>
+ </div>
+ <p class="reader-note">Crie uma conta ou entre com o mesmo e-mail e senha no computador, celular e tablet. As turmas, estudantes, gabaritos e resultados poderão ser compartilhados. Sem internet, as alterações continuam guardadas no aparelho para sincronizar depois.</p>
+ <div id="axisCloudSignedOut">
+  <div class="axis-cloud-form">
+   <input id="axisCloudEmail" type="email" autocomplete="username" placeholder="Seu e-mail">
+   <input id="axisCloudPassword" type="password" autocomplete="current-password" placeholder="Senha (mínimo 8 caracteres)">
+  </div>
+  <div class="axis-cloud-actions">
+   <button type="button" class="reader-btn" id="axisCloudSignUp">CRIAR CONTA AXIS</button>
+   <button type="button" class="reader-btn secondary" id="axisCloudSignIn">ENTRAR E SINCRONIZAR</button>
+  </div>
+ </div>
+ <div id="axisCloudSignedIn" hidden>
+  <p id="axisCloudUserLabel" class="reader-note"></p>
+  <div class="axis-cloud-signed">
+   <button type="button" class="reader-btn" id="axisCloudSyncNow">SINCRONIZAR AGORA</button>
+   <button type="button" class="reader-btn secondary" id="axisCloudSignOut">SAIR DA CONTA</button>
+  </div>
+ </div>
+ <div id="axisCloudStatus" class="status show info" role="status" aria-live="polite">Preparando conexão segura…</div>
+</section>
 <section><div class="eyebrow">Central de lançamento</div><h1>Leitura de cartões pelo celular</h1><p class="intro">Posicione o cartão no enquadramento do celular. O AXIS captura e corrige automaticamente quando a imagem estiver estável.</p></section>
 
 <section class="card" id="readerRosterSection" style="margin-top:18px">
@@ -293,6 +330,8 @@ Sociologia: 36-40</textarea>
 <div id="next" class="next"><strong>Importação organizada.</strong>A lista está pronta para a próxima etapa: associação automática com a turma aberta no SIAP.</div>
 <footer>AXIS · As correções ficam guardadas no navegador deste dispositivo.<br>O envio ao SIAP e o registro de presença ainda serão integrados. O professor continua responsável pelo SALVAR oficial.</footer>
 </main>
+<script src="./axis-cloud-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script src="./core/axis-engine.js"></script>
 <script src="./core/card-reader.js"></script>
 <script>
@@ -448,6 +487,7 @@ function renderAnswerKey(){
 function saveAssessmentConfig(){
  const config={avaliacao:r$("readerEvaluation").value,bimestre:r$("readerBimester").value,data:r$("readerDate").value,etapa:r$("readerLevel").value,bloco:r$("readerBlock").value,questoes:r$("readerCount").value,gabarito:r$("readerKey").value,distribuicao:r$("readerSubjects").value};
  try{localStorage.setItem(CONFIG_KEY,JSON.stringify(config));}catch(error){console.warn("AXIS: não foi possível guardar a configuração.",error);}
+ if(window.AXISCloud)window.AXISCloud.queueCurrentAssessmentSync();
 }
 function restoreAssessmentConfig(){
  try{
@@ -491,7 +531,11 @@ function readReadingHistory(){
 function persistReadingEntry(entry){
  const history=readReadingHistory(),existing=history.findIndex(item=>item.id===entry.id);
  if(existing>=0)history[existing]=entry;else history.push(entry);
- try{localStorage.setItem(HISTORY_KEY,JSON.stringify(history));return true;}
+ try{
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(history));
+  if(window.AXISCloud)window.AXISCloud.pushReading(entry);
+  return true;
+ }
  catch(error){console.warn("AXIS: não foi possível gravar o histórico.",error);return false;}
 }
 function makeRecordId(assessmentId,studentKey){return JSON.stringify([assessmentId,studentKey]);}
@@ -503,7 +547,7 @@ function getAssessmentDetails(total,key,ranges){
  const etapas={fundamental:"Ensino Fundamental",medio:"Ensino Médio",tecnico:"Ensino Técnico"};
  const bimestreLabel=bimestre+"º Bimestre";
  const id=JSON.stringify([avaliacao,AXISEngine.normalizarNome(nome),bimestre,data,etapa,bloco,total,key,ranges.map(item=>[AXISEngine.normalizarNome(item.name),item.start,item.end])]);
- return {id,nome,avaliacao,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,bloco,blocoLabel:nome,total,label:nome+" · "+bimestreLabel+" · "+data};
+ return {id,nome,avaliacao,bimestre,bimestreLabel,data,etapa,etapaLabel:etapas[etapa]||etapa,bloco,blocoLabel:nome,total,answerKey:key,subjectRanges:ranges,label:nome+" · "+bimestreLabel+" · "+data};
 }
 function readerSay(msg,type="info"){const el=r$("readerStatus");el.textContent=msg;el.className="status show "+type;}
 function readerProgress(title,percent,detail,busy=false){
@@ -830,6 +874,7 @@ function saveRosterClass(){
  try{localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(rosters));}
  catch(_error){readerSay("Não foi possível salvar neste aparelho. Verifique o espaço disponível no navegador.","error");return;}
  refreshRosterClasses(name);r$("rosterReview").hidden=true;preencherListaLeitores(names,"cadastro local: "+name);
+ if(window.AXISCloud)window.AXISCloud.pushClass(name,raw);
  readerSay("Turma "+name+" salva neste celular com "+names.length+" estudantes.","success");
 }
 r$("readerClassSelect").addEventListener("change",()=>{const name=r$("readerClassSelect").value;if(name)loadRosterClass(name);});
@@ -1217,7 +1262,7 @@ r$("readerManualSave").addEventListener("click",()=>{
   const corrected=AXISCardReader.corrigir(answers,key);
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
-   id:recordId,method:"MANUAL",assessment,student:{key:student.key,name:student.name,call:student.call||""},
+   id:recordId,method:"MANUAL",className:r$("readerClassSelect").value||r$("readerClassName").value.trim(),assessment,student:{key:student.key,name:student.name,call:student.call||""},
    result:{total:corrected.total,acertos:corrected.acertos,emBranco:corrected.emBranco,duvidosas:corrected.duvidosas,disciplinas:corrected.disciplinas,itens:corrected.itens.map(item=>({questao:item.questao,resposta:item.resposta,estado:item.estado,correta:item.correta}))},
    readAt:new Date().toISOString()
   };
@@ -1260,7 +1305,7 @@ r$("readerRun").addEventListener("click",async()=>{
   if(corrected.emBranco===total)throw Error("O OMR não encontrou nenhuma marcação. O resultado não foi salvo para evitar uma correção falsa. Tente novamente ou use a correção manual.");
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
-   id:recordId,method:"OMR",assessment,student:{key:student.key,name:student.name,call:student.call||""},
+   id:recordId,method:"OMR",className:r$("readerClassSelect").value||r$("readerClassName").value.trim(),assessment,student:{key:student.key,name:student.name,call:student.call||""},
    result:{total:corrected.total,acertos:corrected.acertos,emBranco:corrected.emBranco,duvidosas:corrected.duvidosas,disciplinas:corrected.disciplinas,itens:corrected.itens.map(item=>({questao:item.questao,resposta:item.resposta,estado:item.estado,correta:item.correta}))},
    readAt:new Date().toISOString()
   };
@@ -1277,4 +1322,5 @@ r$("readerRun").addEventListener("click",async()=>{
 refreshReadingHistory();
 console.info("AXIS leitor móvel com captura automática iniciado.");
 </script>
+<script src="./axis-cloud.js"></script>
 </body></html>
