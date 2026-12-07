@@ -895,7 +895,11 @@ function atualizarResumoRevisao(){
  });
 }
 function mostrarRevisaoRoster(names){
- rosterReviewEntries=names.map(item=>({name:item.name,call:item.call||"",transferido:!!item.transferido}));
+ rosterReviewEntries=names.map(item=>({
+  name:String(item.name||"").replace(/\s*\((?:transferid[oa]|inativo)\)\s*$/i,"").trim(),
+  call:item.call||"",
+  transferido:!!item.transferido||/\((?:transferid[oa]|inativo)\)\s*$/i.test(String(item.name||""))
+ }));
  const list=r$("rosterReviewList");list.replaceChildren();
  rosterReviewEntries.forEach((item,index)=>{
   const row=document.createElement("div");row.className="roster-review-row";
@@ -937,8 +941,8 @@ function importarArquivoTurma(file){
   if(!rows.length)throw Error("O arquivo está vazio.");
   const normalize=value=>AXISEngine.normalizarNome(String(value||"").replace(/^\s*["']|["']\s*$/g,""));
   const header=rows[0].map(normalize).map(value=>value.replace(/[^a-z]/g,""));
-  const nameHeaders=["nome","estudante","aluno","nomecompleto","nomedoestudante"];
-  const callHeaders=["chamada","numero","n","ordem"];
+  const nameHeaders=["nome","estudante","aluno","nomecompleto","nomedoestudante","nomedoaluno","alunonome"];
+  const callHeaders=["chamada","numero","numerodachamada","nchamada","n","ordem"];
   const nameIndex=header.findIndex(value=>nameHeaders.includes(value));
   const callIndex=header.findIndex(value=>callHeaders.includes(value));
   const hasHeader=nameIndex>=0||header.some(value=>["nome","estudante","aluno","chamada","numero","ordem"].includes(value));
