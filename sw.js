@@ -1,14 +1,16 @@
 /* AXIS service worker — cache leve para abrir a aplicação sem conexão */
 "use strict";
 
-const CACHE = "axis-shell-v36";
+const CACHE = "axis-shell-v37";
 const CORE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./axis-icon.svg",
   "./core/axis-engine.js",
-  "./core/card-reader.js"
+  "./core/card-reader.js",
+  "./axis-cloud-config.js",
+  "./axis-cloud.js"
 ];
 
 self.addEventListener("install", event => {
