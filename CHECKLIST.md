@@ -216,3 +216,17 @@
 - [ ] Testar o modo manual no celular e confirmar a contagem de acertos, brancos e disciplinas.
 - [ ] Testar novamente a estabilização da câmera e a leitura OMR com cartões físicos reais.
 - [ ] Validar o alinhamento e a precisão das marcações; o leitor ainda não está certificado para uso sem conferência do professor.
+
+
+## Importação CSV e revisão dos nomes (07/12/2026)
+
+- [x] Corrigir a contagem de separadores CSV; detectar vírgula, ponto e vírgula ou tabulação sem contar separadores dentro de campos entre aspas.
+- [x] Ler CSV em UTF-8 e recorrer a Windows-1252 quando necessário, preservando acentos de exportações antigas.
+- [x] Ler arquivos com uma coluna de nomes, CSV com cabeçalho Nome/Estudante/Aluno, número de chamada + nome e listas de nomes separados por vírgula.
+- [x] Continuar aceitando listas TXT numeradas no padrão 1 - NOME, inclusive o arquivo de referência 2° bdg.csv.
+- [x] Exibir revisão editável de número de chamada, nome e situação ativo/transferido antes de salvar.
+- [x] Sinalizar nomes repetidos após normalização de acentos e maiúsculas, sem excluir homônimos automaticamente.
+- [x] Permitir aplicar correções à lista e só então salvar a turma no dispositivo.
+- [x] Sugerir o nome da turma a partir do nome do arquivo quando o campo estiver vazio.
+- [x] Atualizar cache PWA para axis-shell-v36.
+- [ ] Conferir os 26 nomes do arquivo 2° bdg.csv visualmente no celular antes de salvar a turma.
