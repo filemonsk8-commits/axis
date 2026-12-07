@@ -6,6 +6,7 @@
   const $ = id => document.getElementById(id);
   const LOCAL_DIRTY_KEY = "axis-cloud-dirty-classes-v1";
   const ASSESSMENT_DIRTY_KEY = "axis-cloud-assessment-dirty-v1";
+  const CLASS_RENAMES_KEY = "axis-cloud-class-renames-v1";
   const clientConfig = window.AXIS_CLOUD_CONFIG || {};
   let cloud = null;
   let user = null;
@@ -95,19 +96,35 @@
     return data || null;
   }
 
-  async function uploadClass(name, rawNames) {
+  async function uploadClass(name, rawNames, existingCloudId = null) {
     if (!user) throw new Error("Entre na conta AXIS para sincronizar.");
-    const classResult = await cloud.from("axis_classes")
-      .upsert({
-        owner_id: user.id,
-        name,
-        archived: false,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "owner_id,name" })
-      .select("id,name")
-      .single();
+    let classResult;
+    if (existingCloudId) {
+      classResult = await cloud.from("axis_classes")
+        .update({ name, archived: false, updated_at: new Date().toISOString() })
+        .eq("id", existingCloudId)
+        .eq("owner_id", user.id)
+        .select("id,name")
+        .single();
+    } else {
+      classResult = await cloud.from("axis_classes")
+        .upsert({
+          owner_id: user.id,
+          name,
+          archived: false,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "owner_id,name" })
+        .select("id,name")
+        .single();
+    }
     if (classResult.error) throw classResult.error;
     const classRow = classResult.data;
+    const localRosters = readLocalRosters();
+    if (localRosters[name]) {
+      localRosters[name].cloudId = classRow.id;
+      localRosters[name].updatedAt = new Date().toISOString();
+      localStorage.setItem("axis-mobile-rosters-v1", JSON.stringify(localRosters));
+    }
 
     const students = parseRoster(rawNames || "");
     const duplicateCounts = new Map();
@@ -307,6 +324,82 @@
     return true;
   }
 
+  function readPendingClassRenames() {
+    try {
+      const value = JSON.parse(localStorage.getItem(CLASS_RENAMES_KEY) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (_) { return []; }
+  }
+
+  async function updateReadingClassLabels(classId, oldName, newName) {
+    const assessments = await cloud.from("axis_assessments")
+      .select("id")
+      .eq("class_id", classId);
+    if (assessments.error) throw assessments.error;
+    const ids = (assessments.data || []).map(row => row.id);
+    if (!ids.length) return;
+    const readings = await cloud.from("axis_readings")
+      .select("id,payload")
+      .in("assessment_id", ids);
+    if (readings.error) throw readings.error;
+    for (const row of readings.data || []) {
+      const payload = row.payload && typeof row.payload === "object" ? row.payload : {};
+      if (payload.className !== oldName) continue;
+      const update = await cloud.from("axis_readings")
+        .update({
+          payload: { ...payload, className: newName },
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", row.id);
+      if (update.error) throw update.error;
+    }
+  }
+
+  function updateLocalReadingClassLabels(oldName, newName) {
+    const history = readReadingHistory();
+    let changed = false;
+    history.forEach(entry => {
+      if (entry.className === oldName) {
+        entry.className = newName;
+        changed = true;
+      }
+    });
+    if (changed) localStorage.setItem("axis-reading-history-v1", JSON.stringify(history));
+  }
+
+  async function processPendingClassRenames() {
+    const pending = readPendingClassRenames();
+    const remaining = [];
+    for (const item of pending) {
+      try {
+        let classId = item.cloudId;
+        if (!classId) {
+          const oldClass = await getClassByName(item.oldName);
+          if (oldClass) classId = oldClass.id;
+        }
+        if (classId) {
+          const renamed = await cloud.from("axis_classes")
+            .update({ name: item.newName, updated_at: new Date().toISOString() })
+            .eq("id", classId)
+            .eq("owner_id", user.id)
+            .select("id")
+            .single();
+          if (renamed.error) throw renamed.error;
+          await updateReadingClassLabels(classId, item.oldName, item.newName);
+          const localRosters = readLocalRosters();
+          if (localRosters[item.newName]) {
+            localRosters[item.newName].cloudId = classId;
+            localStorage.setItem("axis-mobile-rosters-v1", JSON.stringify(localRosters));
+          }
+        }
+      } catch (error) {
+        console.warn("AXIS: renomeação pendente na nuvem.", error);
+        remaining.push(item);
+      }
+    }
+    localStorage.setItem(CLASS_RENAMES_KEY, JSON.stringify(remaining));
+  }
+
   async function pushLocalReadings() {
     const history = readReadingHistory();
     const localRosters = readLocalRosters();
@@ -467,11 +560,12 @@
 
       for (const [name, roster] of Object.entries(localRosters)) {
         if (dirty.has(name) || !remoteNames.has(name)) {
-          await uploadClass(name, roster.names || "");
+          await uploadClass(name, roster.names || "", roster.cloudId || null);
           remoteNames.add(name);
         }
       }
 
+      await processPendingClassRenames();
       const pushed = await pushLocalReadings();
       await pullCloudClasses();
 
@@ -583,7 +677,8 @@
       return;
     }
     try {
-      await uploadClass(name, rawNames);
+      const roster = readLocalRosters()[name];
+      await uploadClass(name, rawNames, roster?.cloudId || null);
       await pushLocalReadings();
       await pullCloudClasses();
       setStatus("Turma " + name + " sincronizada com os outros aparelhos.", "success");
@@ -592,6 +687,48 @@
       console.warn("AXIS: turma mantida localmente; sincronização pendente.", error);
       setStatus("A turma foi salva neste aparelho, mas a sincronização ficou pendente: " + error.message, "error");
     }
+  }
+
+  async function renameClass(oldName, newName, rawNames, cloudId = null) {
+    if (!oldName || !newName || oldName === newName) return;
+    const localRosters = readLocalRosters();
+    const roster = localRosters[oldName] || { names: rawNames || "", cloudId };
+    if (!roster.names && rawNames) roster.names = rawNames;
+    if (!roster.cloudId && cloudId) roster.cloudId = cloudId;
+
+    const dirty = readDirtyClasses();
+    dirty.delete(oldName);
+    dirty.add(newName);
+    writeDirtyClasses(dirty);
+
+    localRosters[newName] = {
+      ...roster,
+      names: rawNames || roster.names || "",
+      updatedAt: new Date().toISOString()
+    };
+    delete localRosters[oldName];
+    localStorage.setItem("axis-mobile-rosters-v1", JSON.stringify(localRosters));
+    localStorage.setItem("axis-mobile-last-roster-v1", newName);
+    updateLocalReadingClassLabels(oldName, newName);
+
+    const pending = readPendingClassRenames().filter(item =>
+      item.oldName !== oldName && item.newName !== newName
+    );
+    pending.push({
+      oldName,
+      newName,
+      cloudId: roster.cloudId || null,
+      createdAt: new Date().toISOString()
+    });
+    localStorage.setItem(CLASS_RENAMES_KEY, JSON.stringify(pending));
+
+    if (!user || !navigator.onLine) {
+      setStatus("Nome da turma alterado neste aparelho. A alteração será sincronizada quando houver internet e a conta estiver conectada.", "info");
+      return true;
+    }
+
+    await syncAll();
+    return true;
   }
 
   async function pushReading(entry) {
@@ -677,6 +814,7 @@
 
   window.AXISCloud = {
     pushClass,
+    renameClass,
     pushReading,
     syncAll,
     queueCurrentAssessmentSync,
