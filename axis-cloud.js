@@ -12,6 +12,7 @@
   let syncPromise = null;
   let pullTimer = null;
   let assessmentTimer = null;
+  let restoringCloudAssessment = false;
 
   function setStatus(message, type = "info") {
     const el = $("axisCloudStatus");
@@ -307,6 +308,29 @@
 
   async function pushLocalReadings() {
     const history = readReadingHistory();
+    const localRosters = readLocalRosters();
+    let enriched = false;
+    for (const entry of history) {
+      if (entry.className || !entry.student?.name) continue;
+      const matches = [];
+      for (const [className, roster] of Object.entries(localRosters)) {
+        const students = parseRoster(roster.names || "");
+        const found = students.some(student => {
+          const rosterName = normalizedName(student.name.replace(/\s*\((?:transferid[oa]|inativo)\)\s*$/i, ""));
+          const entryName = normalizedName(entry.student.name.replace(/\s*\((?:transferid[oa]|inativo)\)\s*$/i, ""));
+          const callMatches = entry.student.call
+            ? String(student.call || "") === String(entry.student.call)
+            : true;
+          return rosterName === entryName && callMatches;
+        });
+        if (found) matches.push(className);
+      }
+      if (matches.length === 1) {
+        entry.className = matches[0];
+        enriched = true;
+      }
+    }
+    if (enriched) localStorage.setItem("axis-reading-history-v1", JSON.stringify(history));
     const remote = await cloud.from("axis_readings").select("local_key,read_at");
     if (remote.error) throw remote.error;
     const remoteByKey = new Map((remote.data || []).map(row => [row.local_key, row]));
@@ -353,8 +377,9 @@
       .limit(1);
     if (result.error) throw result.error;
     const row = result.data?.[0];
-    if (!row) return;
+    if (!row) return false;
 
+    restoringCloudAssessment = true;
     $("readerLevel").value = ["fundamental", "medio", "tecnico"].includes(row.stage) ? row.stage : "medio";
     populateEvaluationOptions(row.block || "");
     if (row.block && Array.from($("readerEvaluation").options).some(option => option.value === row.block)) {
@@ -375,7 +400,9 @@
     }
     renderAnswerKey();
     saveAssessmentConfig();
+    restoringCloudAssessment = false;
     readerSay("Gabarito e configuração recuperados da nuvem para a turma " + className + ".", "success");
+    return true;
   }
 
   async function saveCurrentAssessment() {
@@ -393,7 +420,7 @@
   }
 
   function queueCurrentAssessmentSync() {
-    if (!user || !cloud) return;
+    if (!user || !cloud || restoringCloudAssessment) return;
     clearTimeout(assessmentTimer);
     assessmentTimer = setTimeout(() => {
       saveCurrentAssessment().catch(error => {
@@ -427,12 +454,13 @@
 
       const pushed = await pushLocalReadings();
       await pullCloudClasses();
-      await pullCloudReadings();
 
       const currentClass = $("readerClassSelect").value;
-      if (currentClass && !["readerKey", "readerSubjects", "readerCount"].includes(document.activeElement?.id)) {
-        await restoreLatestAssessment(currentClass);
+      if (currentClass) {
+        const restored = await restoreLatestAssessment(currentClass);
+        if (!restored) await saveCurrentAssessment();
       }
+      await pullCloudReadings();
       subscribeRealtime();
       const note = "Sincronização concluída. Turmas, estudantes, avaliações e correções estão na nuvem." +
         (pushed.skipped ? " " + pushed.skipped + " leitura(s) antiga(s) sem turma vinculada ficaram apenas neste aparelho." : "");
