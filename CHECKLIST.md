@@ -288,3 +288,14 @@
 - [x] Atualizar a seleção local e a turma lembrada após a alteração.
 - [x] Atualizar cache PWA para `axis-shell-v39`.
 - [ ] Validar renomeação com conta conectada em dois aparelhos e conferir que históricos e gabaritos continuam vinculados.
+
+
+## Bloqueio de resultados OMR incompletos ou duvidosos (07/12/2026)
+
+- [x] Impedir que uma leitura automática com qualquer questão em branco, dupla ou duvidosa seja gravada como resultado definitivo.
+- [x] Identificar os números das questões sem leitura e das questões duvidosas na mensagem ao professor.
+- [x] Abrir a correção manual de emergência automaticamente quando a leitura precisar de conferência.
+- [x] Manter o resultado fora do histórico até o professor concluir a conferência manual.
+- [x] Atualizar cache PWA para `axis-shell-v40`.
+- [ ] Calibrar as coordenadas e a detecção de preenchimento com fotografias reais de cartões e gabaritos conhecidos.
+- [ ] Validar a leitura completa em Android/tablet, incluindo questões apagadas, marcas fracas, rasuras e inclinação.
