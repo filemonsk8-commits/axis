@@ -119,6 +119,22 @@ td,th{padding:12px 13px}
  .reader-field input,.reader-field select,.reader-field textarea{font-size:17px}
  .reader-roster-actions{grid-template-columns:1fr}
 }
+
+.reader-manual-entry{margin-top:14px}
+.reader-manual-entry .reader-btn{width:100%}
+.reader-manual-panel{margin-top:12px;padding:15px;border:1px solid #cbd8e8;border-radius:12px;background:#f8fbff}
+.reader-manual-panel[hidden]{display:none}
+.reader-manual-panel h3{margin:0;color:var(--navy);font-size:18px}
+.reader-manual-panel p{font-size:14px;color:#52677f;line-height:1.55}
+.reader-manual-grid{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
+.reader-manual-row{display:grid;grid-template-columns:40px repeat(5,minmax(0,1fr));gap:7px;align-items:center}
+.reader-manual-number{font-size:14px;font-weight:850;color:var(--navy);text-align:center}
+.reader-manual-choice{min-height:43px;border:2px solid #d6e0eb;border-radius:50%;background:#fff;color:#25415f;font-size:16px;font-weight:850;cursor:pointer}
+.reader-manual-choice[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.reader-manual-choice:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.reader-manual-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.reader-manual-actions button{min-height:48px}
+@media(max-width:600px){.reader-manual-panel{padding:12px}.reader-manual-row{gap:5px}.reader-manual-choice{min-height:42px}.reader-manual-actions{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -204,8 +220,21 @@ História: 21-35
 Sociologia: 36-40</textarea>
   <p class="reader-note" id="readerSubjectNote">Ao selecionar o bloco, o AXIS preencherá automaticamente as disciplinas e os intervalos. Nos modelos com várias disciplinas, confira a sequência numérica na primeira prova, pois o documento orientador informa o quantitativo, mas não a posição de cada questão no cartão. A distribuição poderá ser ajustada.</p>
  </div>
- <p class="reader-note">Posicione a folha inteira dentro do enquadramento. O AXIS ajusta a área de leitura, aguarda a imagem ficar estável e captura/corrige automaticamente. Não é necessário tocar nos cantos nem apertar o botão de foto.</p>
-
+ <p class="reader-note">Posicione a região das duas colunas de respostas dentro do enquadramento. O AXIS tenta capturar e corrigir automaticamente. Se a câmera não estabilizar ou a leitura falhar, use a correção manual de emergência abaixo.</p>
+ <div class="reader-manual-entry">
+  <button type="button" class="reader-btn secondary" id="readerManualOpen">ABRIR CORREÇÃO MANUAL DE EMERGÊNCIA</button>
+  <p class="reader-note">Alternativa para quando a câmera ou o OMR não conseguirem ler o cartão. As respostas serão comparadas com o gabarito e guardadas no histórico deste aparelho.</p>
+ </div>
+ <section id="readerManualPanel" class="reader-manual-panel" hidden>
+  <div class="head"><h3>Correção manual</h3><span class="tag">MODO DE EMERGÊNCIA</span></div>
+  <p>Toque em A, B, C, D ou E para cada questão. Questões sem marcação ficam em branco. O AXIS não inventa respostas nem envia dados ao SIAP.</p>
+  <p id="readerManualProgress" class="reader-note">0 respostas preenchidas.</p>
+  <div id="readerManualGrid" class="reader-manual-grid" aria-label="Respostas manuais por questão"></div>
+  <div class="reader-manual-actions">
+   <button type="button" class="reader-btn" id="readerManualSave">CORRIGIR E SALVAR RESULTADO</button>
+   <button type="button" class="reader-btn secondary" id="readerManualClose">FECHAR CORREÇÃO MANUAL</button>
+  </div>
+ </section>
  <canvas id="readerCaptureCanvas" hidden></canvas>
  <img id="readerImage" class="reader-photo" alt="Captura automática do cartão" style="display:none">
  <button type="button" class="reader-btn" id="readerRun" disabled style="display:none">LER E CORRIGIR CARTÃO</button>
@@ -652,6 +681,8 @@ function renderReaderResult(entry,showRedo){
  });
  readerState.currentRecordId=entry.id;
  r$("readerRedo").style.display=showRedo?"inline-flex":"none";
+ const method=entry.method==="MANUAL"?"Correção manual":"Leitura automática OMR";
+ r$("readerSummary").textContent+=" · "+method+".";
  r$("readerResult").classList.add("show");
 }
 function renderSavedEntry(entry,showRedo=true){
@@ -852,7 +883,7 @@ r$("loadRoster").addEventListener("click",()=>{
 // A antiga importação por QR dependia de uma tela no computador e foi retirada do fluxo móvel.
 
 /* Câmera móvel AXIS — enquadramento direto na região do gabarito, captura e leitura automáticas. */
-let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false;
+let readerCameraStream=null,readerCameraFrame=0,readerCameraLastSample=0,readerCameraPrevious=null,readerCameraStableSince=0,readerCameraCapturing=false,readerCameraStartedAt=0;
 const READER_FRAME_RATIO=0.74;
 function readerCropRect(width,height){
  if(!width||!height)throw new Error("A câmera ainda não forneceu as dimensões da imagem.");
@@ -865,14 +896,14 @@ function readerCropRect(width,height){
 }
 function stopReaderCamera(){
  if(readerCameraFrame)cancelAnimationFrame(readerCameraFrame);
- readerCameraFrame=0;readerCameraLastSample=0;readerCameraPrevious=null;readerCameraStableSince=0;readerCameraCapturing=false;
+ readerCameraFrame=0;readerCameraLastSample=0;readerCameraPrevious=null;readerCameraStableSince=0;readerCameraCapturing=false;readerCameraStartedAt=0;
  if(readerCameraStream){readerCameraStream.getTracks().forEach(track=>track.stop());readerCameraStream=null;}
  const video=r$("readerVideo");if(video){video.pause();video.srcObject=null;}
  r$("readerCameraWrap").classList.remove("active");r$("readerStop").disabled=true;r$("readerStart").disabled=false;
 }
 function readerCameraMessage(message){r$("readerCameraCaption").textContent=message;}
 function readerAnalyzeFrame(video){
- const sample=document.createElement("canvas");sample.width=120;sample.height=170;
+ const sample=document.createElement("canvas");sample.width=84;sample.height=114;
  const ctx=sample.getContext("2d",{willReadFrequently:true}),crop=readerCropRect(video.videoWidth,video.videoHeight);
  ctx.drawImage(video,crop.sx,crop.sy,crop.sw,crop.sh,0,0,sample.width,sample.height);
  const data=ctx.getImageData(0,0,sample.width,sample.height).data,gray=new Uint8Array(sample.width*sample.height);
@@ -914,8 +945,15 @@ function readerAutoCapture(video){
 function readerCameraLoop(){
  const video=r$("readerVideo");
  if(!readerCameraStream)return;
- if(!video||video.readyState<2){readerCameraFrame=requestAnimationFrame(readerCameraLoop);return;}
  const now=performance.now();
+ if(readerCameraStartedAt&&now-readerCameraStartedAt>15000){
+  stopReaderCamera();
+  readerCameraMessage("A CÂMERA NÃO ESTABILIZOU");
+  readerProgress("Leitura automática interrompida",20,"A imagem não estabilizou em 15 segundos. Tente novamente com o celular apoiado ou use a correção manual de emergência.",false);
+  readerSay("A câmera não estabilizou. Nenhum resultado foi lançado. Você pode tentar novamente ou corrigir manualmente.","error");
+  return;
+ }
+ if(!video||video.readyState<2){readerCameraFrame=requestAnimationFrame(readerCameraLoop);return;}
  if(now-readerCameraLastSample>=220){
   readerCameraLastSample=now;
   try{
@@ -926,7 +964,7 @@ function readerCameraLoop(){
    // aparelhos em 15%. A captura é liberada pela estabilidade da imagem;
    // a leitura OMR posterior verifica as marcações no recorte do gabarito.
    const luzValida=frame.mean>28&&frame.mean<254;
-   const stable=previous&&movement<8.5;
+   const stable=previous&&movement<13.5;
    if(luzValida&&stable){
     if(!readerCameraStableSince)readerCameraStableSince=now;
     const remaining=Math.max(0,1000-(now-readerCameraStableSince));
@@ -971,6 +1009,7 @@ async function startReaderCamera(){
   }
   if(!readerCameraStream)throw erroCamera||new Error("Nenhuma câmera compatível foi encontrada.");
   const video=r$("readerVideo");video.srcObject=readerCameraStream;await video.play();
+  readerCameraStartedAt=performance.now();
   const track=readerCameraStream.getVideoTracks()[0];
   if(track&&track.applyConstraints&&track.getCapabilities){
    try{
@@ -1001,6 +1040,91 @@ r$("readerRedo").addEventListener("click",()=>{
  r$("readerResult").classList.remove("show");r$("readerRedo").style.display="none";
  readerSay("Substituição autorizada. O resultado anterior será mantido até a nova leitura ser concluída.","info");
 });
+
+let readerManualAnswers=[];
+function renderManualGrid(){
+ const total=Number(r$("readerCount").value);
+ if(!Number.isInteger(total)||total<1||total>40)return;
+ readerManualAnswers=Array.from({length:total},(_,i)=>readerManualAnswers[i]||"");
+ const grid=r$("readerManualGrid");grid.replaceChildren();
+ for(let q=0;q<total;q++){
+  const row=document.createElement("div");row.className="reader-manual-row";
+  const number=document.createElement("span");number.className="reader-manual-number";number.textContent=String(q+1).padStart(2,"0");row.appendChild(number);
+  for(const letter of "ABCDE"){
+   const button=document.createElement("button");button.type="button";button.className="reader-manual-choice";button.textContent=letter;
+   button.dataset.question=String(q);button.dataset.answer=letter;
+   button.setAttribute("aria-label","Questão "+(q+1)+", alternativa "+letter);
+   button.setAttribute("aria-pressed",readerManualAnswers[q]===letter?"true":"false");
+   row.appendChild(button);
+  }
+  grid.appendChild(row);
+ }
+ updateManualProgress();
+}
+function updateManualProgress(){
+ const filled=readerManualAnswers.filter(Boolean).length,total=Number(r$("readerCount").value);
+ r$("readerManualProgress").textContent=filled+" de "+total+" respostas preenchidas · "+(total-filled)+" em branco.";
+}
+r$("readerManualOpen").addEventListener("click",()=>{
+ stopReaderCamera();
+ renderManualGrid();
+ r$("readerManualPanel").hidden=false;
+ readerSay("Modo manual aberto. Confira a turma, o estudante, o gabarito e a quantidade de questões antes de salvar.","info");
+ r$("readerManualPanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+r$("readerManualClose").addEventListener("click",()=>{r$("readerManualPanel").hidden=true;});
+r$("readerManualGrid").addEventListener("click",event=>{
+ const button=event.target.closest("button[data-question][data-answer]");
+ if(!button)return;
+ const q=Number(button.dataset.question),answer=button.dataset.answer;
+ if(!Number.isInteger(q)||q<0||q>=readerManualAnswers.length)return;
+ readerManualAnswers[q]=readerManualAnswers[q]===answer?"":answer;
+ const row=button.parentElement;
+ row.querySelectorAll("button[data-answer]").forEach(item=>item.setAttribute("aria-pressed",readerManualAnswers[q]===item.dataset.answer?"true":"false"));
+ updateManualProgress();
+});
+r$("readerManualSave").addEventListener("click",()=>{
+ try{
+  const idx=r$("readerStudent").value;
+  if(idx==="")throw Error("Selecione o estudante antes de corrigir.");
+  const student=readerState.students[Number(idx)];
+  if(!student||student.transferido)throw Error("O estudante selecionado não está disponível para leitura.");
+  const key=r$("readerKey").value.toUpperCase().replace(/[^ABCDE]/g,""),total=Number(r$("readerCount").value);
+  if(!Number.isInteger(total)||total<1||total>40)throw Error("Este modelo comporta de 1 a 40 questões.");
+  if(key.length!==total)throw Error("O gabarito tem "+key.length+" respostas, mas a avaliação está configurada com "+total+" questões.");
+  if(readerManualAnswers.length!==total)renderManualGrid();
+  if(!readerManualAnswers.some(Boolean))throw Error("Marque pelo menos uma resposta antes de corrigir. As demais poderão ficar em branco.");
+  const ranges=parseSubjectRanges(r$("readerSubjects").value,total),assessment=getAssessmentDetails(total,key,ranges);
+  saveAssessmentConfig();
+  const recordId=makeRecordId(assessment.id,student.key),existing=readReadingHistory().find(item=>item.id===recordId),authorized=readerState.authorizedReplacement===recordId;
+  if((readerState.results.has(recordId)&&!authorized)||(existing&&!authorized)){
+   if(existing)renderSavedEntry(existing,true);else r$("readerRedo").style.display="inline-flex";
+   readerState.currentRecordId=recordId;
+   throw Error("Este estudante já tem resultado nesta avaliação. Confira o registro; para substituir, use “Autorizar substituição desta leitura”.");
+  }
+  const answers=readerManualAnswers.map((answer,i)=>answer
+   ?{questao:i+1,resposta:answer,estado:"LIDA"}
+   :{questao:i+1,resposta:null,estado:"EM_BRANCO"});
+  const corrected=AXISCardReader.corrigir(answers,key);
+  corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
+  const entry={
+   id:recordId,method:"MANUAL",assessment,student:{key:student.key,name:student.name,call:student.call||""},
+   result:{total:corrected.total,acertos:corrected.acertos,emBranco:corrected.emBranco,duvidosas:corrected.duvidosas,disciplinas:corrected.disciplinas,itens:corrected.itens.map(item=>({questao:item.questao,resposta:item.resposta,estado:item.estado,correta:item.correta}))},
+   readAt:new Date().toISOString()
+  };
+  const saved=persistReadingEntry(entry);
+  readerState.results.set(recordId,entry);readerState.authorizedReplacement=null;
+  renderReaderResult(entry,false);refreshReadingHistory(assessment.id);
+  readerProgress("Correção manual concluída",100,"Resultado: "+corrected.acertos+" de "+corrected.total+" acertos. Confira as questões em branco.",false);
+  readerSay(saved
+   ?"Correção manual concluída para "+student.name+": "+corrected.acertos+" acertos. Resultado guardado no histórico deste dispositivo. Nada foi enviado ao SIAP."
+   :"Correção concluída, mas o navegador não conseguiu gravar o histórico. Confira o espaço disponível no dispositivo. Nada foi enviado ao SIAP.",
+   saved?"success":"error");
+  r$("readerManualPanel").hidden=true;
+  r$("readerResult").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){readerSay(error.message||"Não foi possível concluir a correção manual.","error");}
+});
+
 r$("readerRun").addEventListener("click",async()=>{
  try{
   readerProgress("Preparando correção",76,"Conferindo estudante, gabarito e disciplinas…",true);
@@ -1024,6 +1148,7 @@ r$("readerRun").addEventListener("click",async()=>{
    questoes:total,
    onProgress:(done,quantity)=>readerProgress("Analisando respostas",84+Math.round(done/quantity*14),"Lendo "+done+" de "+quantity+" questões ("+Math.round(done/quantity*100)+"%).",true)
   }),corrected=AXISCardReader.corrigir(answers,key);
+  if(corrected.emBranco===total)throw Error("O OMR não encontrou nenhuma marcação. O resultado não foi salvo para evitar uma correção falsa. Tente novamente ou use a correção manual.");
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
    id:recordId,assessment,student:{key:student.key,name:student.name,call:student.call||""},
