@@ -208,6 +208,8 @@ td,th{padding:12px 13px}
    <label for="readerNewStudent">Adicionar um estudante</label>
    <input id="readerNewStudent" type="text" autocomplete="off" placeholder="Nome completo do estudante">
    <div class="reader-roster-actions"><button type="button" class="reader-btn secondary" id="addRosterStudent">ADICIONAR NOME</button><button type="button" class="reader-btn" id="saveClassRoster">SALVAR TURMA E LISTA</button></div>
+   <button type="button" class="reader-btn secondary" id="renameClass" style="width:100%;margin-top:9px">RENOMEAR TURMA SELECIONADA</button>
+   <p class="reader-note">Para mudar o nome, selecione a turma na lista acima, edite o campo “Nome da turma” e toque em “RENOMEAR TURMA SELECIONADA”. Os estudantes e resultados permanecem vinculados.</p>
   </div>
   <div class="reader-field">
    <label for="rosterText">Lista de estudantes — um por linha</label>
@@ -870,7 +872,7 @@ function saveRosterClass(){
  const names=parseRoster(raw);
  if(!names.length){readerSay("Inclua pelo menos um estudante para salvar a turma.","error");r$("rosterText").focus();return;}
  const rosters=readSavedRosters();
- rosters[name]={names:raw,updatedAt:new Date().toISOString(),count:names.length};
+ rosters[name]={...(rosters[name]||{}),names:raw,updatedAt:new Date().toISOString(),count:names.length};
  try{localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(rosters));}
  catch(_error){readerSay("Não foi possível salvar neste aparelho. Verifique o espaço disponível no navegador.","error");return;}
  refreshRosterClasses(name);r$("rosterReview").hidden=true;preencherListaLeitores(names,"cadastro local: "+name);
@@ -887,6 +889,44 @@ r$("addRosterStudent").addEventListener("click",()=>{
  readerSay("Nome adicionado à lista. Salve a turma para manter o cadastro neste celular.","info");
 });
 r$("saveClassRoster").addEventListener("click",saveRosterClass);
+
+async function renameSelectedRosterClass(){
+ const select=r$("readerClassSelect"),oldName=select.value,newName=r$("readerClassName").value.trim();
+ if(!oldName){readerSay("Selecione primeiro a turma que deseja renomear.","error");select.focus();return;}
+ if(!newName){readerSay("Digite o novo nome da turma.","error");r$("readerClassName").focus();return;}
+ if(newName===oldName){readerSay("O nome informado é igual ao nome atual. Nenhuma alteração foi feita.","info");return;}
+ const rosters=readSavedRosters(),roster=rosters[oldName];
+ if(!roster){readerSay("Não encontrei os dados locais desta turma. Atualize a lista e tente novamente.","error");return;}
+ if(Object.prototype.hasOwnProperty.call(rosters,newName)){
+  readerSay("Já existe uma turma com esse nome neste aparelho. Escolha outro nome para não misturar as listas.","error");return;
+ }
+ if(r$("rosterText").value.trim()!==(roster.names||"").trim()){
+  readerSay("Há alterações na lista de estudantes que ainda não foram salvas. Salve a lista primeiro e depois renomeie a turma.","error");return;
+ }
+ const renamedRoster={...roster,updatedAt:new Date().toISOString()};
+ const next={...rosters};delete next[oldName];next[newName]=renamedRoster;
+ try{localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(next));}
+ catch(error){readerSay("Não foi possível alterar o nome no armazenamento deste aparelho.","error");return;}
+ localStorage.setItem("axis-mobile-last-roster-v1",newName);
+ refreshRosterClasses(newName);select.value=newName;
+ r$("readerClassName").value=newName;
+ r$("rosterText").value=renamedRoster.names||"";
+ if(window.AXISCloud?.renameClass){
+  try{
+   await window.AXISCloud.renameClass(oldName,newName,renamedRoster.names||"",renamedRoster.cloudId||null);
+   r$("readerRosterStatus").textContent="Turma renomeada: "+newName+". Os vínculos com estudantes, avaliações e resultados foram preservados.";
+   readerSay("Turma renomeada para "+newName+". A nuvem recebeu a alteração ou a deixou na fila para sincronizar quando houver internet.","success");
+  }catch(error){
+   r$("readerRosterStatus").textContent="Nome alterado localmente. Sincronização com a nuvem pendente.";
+   readerSay("O nome foi alterado neste aparelho, mas a nuvem ainda não confirmou: "+(error.message||"erro de conexão")+". Os dados locais foram preservados.","error");
+  }
+ }else{
+  r$("readerRosterStatus").textContent="Turma renomeada localmente. Entre na conta AXIS para sincronizar com os outros aparelhos.";
+  readerSay("Turma renomeada localmente. A sincronização ocorrerá quando você entrar na conta AXIS.","info");
+ }
+}
+r$("renameClass").addEventListener("click",renameSelectedRosterClass);
+
 refreshRosterClasses();
 const lastRosterClass=localStorage.getItem("axis-mobile-last-roster-v1");
 if(lastRosterClass&&readSavedRosters()[lastRosterClass]){refreshRosterClasses(lastRosterClass);loadRosterClass(lastRosterClass);}
