@@ -614,9 +614,22 @@
   }
 
   function init() {
-    if (!window.supabase?.createClient || !clientConfig.url || !clientConfig.publishableKey) {
+    if (!clientConfig.url || !clientConfig.publishableKey) {
       showAccountState();
-      setStatus("O serviço de sincronização não carregou. O AXIS continua funcionando localmente; confira sua conexão.", "error");
+      setStatus("A configuração da nuvem não foi encontrada. O AXIS continua funcionando localmente.", "error");
+      return;
+    }
+    if (!window.supabase?.createClient) {
+      showAccountState();
+      setStatus("O serviço de sincronização ainda não carregou. Seus dados continuam guardados neste aparelho.", "info");
+      window.addEventListener("online", () => {
+        if (window.supabase?.createClient) { init(); return; }
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0";
+        script.onload = () => init();
+        script.onerror = () => setStatus("Não foi possível carregar a biblioteca de sincronização. Reabra o AXIS quando a internet estiver disponível.", "error");
+        document.head.appendChild(script);
+      }, { once: true });
       return;
     }
 
