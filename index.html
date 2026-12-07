@@ -160,6 +160,29 @@ td,th{padding:12px 13px}
 .axis-cloud-signed{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .axis-cloud-online{background:#ecfdf5;color:#166534}
 @media(max-width:600px){.axis-cloud-form{grid-template-columns:1fr}.axis-cloud-form .wide{grid-column:auto}.axis-cloud-actions{grid-template-columns:1fr}}
+
+/* Histórico de correções: cartões legíveis e filtros para uso móvel. */
+.history-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.history-tools .reader-field{min-width:0}
+.history-tools label{display:block;font-size:15px;font-weight:800;color:var(--navy);margin:0 0 6px}
+.history-tools input,.history-tools select{width:100%;min-width:0;min-height:49px;border:1px solid #cbd8e8;border-radius:10px;padding:10px 12px;background:#fbfdff;color:var(--ink);font:16px system-ui}
+.history-list{display:grid;gap:11px;margin-top:12px}
+.history-item{border:1px solid #d8e2ee;border-radius:13px;background:#fff;padding:14px;box-shadow:0 3px 12px #142b4909}
+.history-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.history-student{font-size:17px;font-weight:850;color:var(--navy);line-height:1.3;overflow-wrap:anywhere}
+.history-meta{font-size:13px;color:#64748b;line-height:1.5;margin-top:4px}
+.history-score{flex:0 0 auto;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:8px 10px;font-size:17px;font-weight:900;white-space:nowrap}
+.history-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.history-pill{border-radius:99px;padding:5px 9px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:750}
+.history-pill.manual{background:#f3e8ff;color:#6b21a8}
+.history-pill.omr{background:#e0f2fe;color:#075985}
+.history-subjects{font-size:13px;color:#475569;line-height:1.55;margin:10px 0 0}
+.history-details{margin-top:10px;border-top:1px solid #e5eaf1;padding-top:9px}
+.history-details summary{cursor:pointer;color:#1d4ed8;font-size:14px;font-weight:800;padding:5px 0}
+.history-detail-body{font-size:13px;line-height:1.6;color:#475569;padding:5px 0 10px}
+.history-open{width:100%;margin-top:10px;min-height:47px}
+@media(max-width:600px){.history-tools{grid-template-columns:1fr}.history-item{padding:13px}.history-student{font-size:17px}.history-score{font-size:16px}}
+
 </style>
 </head>
 <body>
@@ -310,15 +333,15 @@ Sociologia: 36-40</textarea>
 </section>
 
 <section class="card" id="readingHistory" style="margin-top:18px">
- <div class="head"><h2>Histórico de correções</h2><span class="tag">SALVO NO DISPOSITIVO</span></div>
- <p class="help">Consulte as leituras já registradas, separadas por avaliação e estudante. O histórico permanece neste navegador mesmo depois de fechar o AXIS; não é sincronizado automaticamente com outros aparelhos.</p>
- <div class="reader-field"><label for="historyFilter">Avaliação</label>
-  <select id="historyFilter" style="width:100%;min-height:44px;border:1px solid #d6e0eb;border-radius:10px;padding:10px;background:#fbfdff;color:var(--ink);font:14px system-ui"></select>
+ <div class="head"><h2>Histórico de correções</h2><span class="tag">REGISTROS SALVOS</span></div>
+ <p class="help">Encontre uma leitura, confira os acertos e abra os detalhes de cada estudante. Os registros existentes serão preservados.</p>
+ <div class="history-tools">
+  <div class="reader-field"><label for="historyFilter">Avaliação</label><select id="historyFilter"></select></div>
+  <div class="reader-field"><label for="historySearch">Buscar estudante ou turma</label><input id="historySearch" type="search" placeholder="Digite um nome ou turma"></div>
+  <div class="reader-field"><label for="historyMethod">Tipo de correção</label><select id="historyMethod"><option value="TODAS">Todas as correções</option><option value="OMR">Leitura automática</option><option value="MANUAL">Correção manual</option></select></div>
  </div>
  <p id="historySummary" class="reader-note" aria-live="polite"></p>
- <div class="tablewrap" style="margin-top:10px">
-  <table><thead><tr><th>Estudante</th><th>Acertos</th><th>Por disciplina</th><th>Data da leitura</th><th>Detalhes</th></tr></thead><tbody id="historyRows"></tbody></table>
- </div>
+ <div id="historyRows" class="history-list" aria-live="polite"></div>
  <p id="historyEmpty" class="reader-note">Nenhuma leitura registrada ainda.</p>
 </section>
 <section class="card">
@@ -759,10 +782,13 @@ function renderSavedEntry(entry,showRedo=true){
 }
 function refreshReadingHistory(preferredAssessmentId){
  const entries=readReadingHistory().sort((a,b)=>String(b.readAt||"").localeCompare(String(a.readAt||"")));
- const filter=r$("historyFilter"),previous=preferredAssessmentId||filter.value,assessments=new Map();
+ const filter=r$("historyFilter"),search=r$("historySearch"),methodFilter=r$("historyMethod");
+ const previous=preferredAssessmentId||filter.value,assessments=new Map();
  entries.forEach(entry=>{
-  if(!assessments.has(entry.assessment.id))assessments.set(entry.assessment.id,{...entry.assessment,quantidade:0});
-  assessments.get(entry.assessment.id).quantidade++;
+  const id=entry.assessment&&entry.assessment.id;
+  if(!id)return;
+  if(!assessments.has(id))assessments.set(id,{...entry.assessment,quantidade:0});
+  assessments.get(id).quantidade++;
  });
  filter.replaceChildren();
  if(!assessments.size){
@@ -775,26 +801,61 @@ function refreshReadingHistory(preferredAssessmentId){
   });
   filter.value=assessments.has(previous)?previous:assessments.keys().next().value;
  }
- const selected=filter.value,visible=entries.filter(entry=>entry.assessment.id===selected),tbody=r$("historyRows");
- tbody.replaceChildren();
+ const selected=filter.value,term=norm(search?search.value:""),method=methodFilter?methodFilter.value:"TODAS";
+ const inAssessment=entries.filter(entry=>entry.assessment&&entry.assessment.id===selected);
+ const visible=inAssessment.filter(entry=>{
+  const text=norm([entry.student&&entry.student.name,entry.student&&entry.student.call,entry.className,entry.assessment&&entry.assessment.label].join(" "));
+  return (!term||text.includes(term))&&(method==="TODAS"||entry.method===method);
+ });
+ const list=r$("historyRows");list.replaceChildren();
  visible.forEach(entry=>{
-  const tr=document.createElement("tr"),student=document.createElement("td"),score=document.createElement("td"),subjects=document.createElement("td"),date=document.createElement("td"),action=document.createElement("td");
-  student.textContent=(entry.student.call?"Chamada "+entry.student.call+" — ":"")+entry.student.name;
-  score.textContent=entry.result.acertos+"/"+entry.result.total;
-  subjects.textContent=(entry.result.disciplinas||[]).map(d=>d.nome+": "+d.acertos+"/"+d.questoes).join(" · ");
-  date.textContent=entry.readAt?new Date(entry.readAt).toLocaleString("pt-BR"):"—";
-  const button=document.createElement("button");button.type="button";button.className="reader-btn secondary";button.textContent="VER";
+  const item=document.createElement("article");item.className="history-item";
+  const top=document.createElement("div");top.className="history-item-top";
+  const identity=document.createElement("div");
+  const student=document.createElement("div");student.className="history-student";
+  student.textContent=(entry.student&&entry.student.call?"Chamada "+entry.student.call+" — ":"")+(entry.student&&entry.student.name||"Estudante sem nome");
+  const meta=document.createElement("div");meta.className="history-meta";
+  const date=entry.readAt?new Date(entry.readAt).toLocaleString("pt-BR"):"Data não informada";
+  meta.textContent=(entry.className?entry.className+" · ":"")+date;
+  identity.append(student,meta);
+  const score=document.createElement("div");score.className="history-score";
+  score.textContent=(entry.result&&entry.result.acertos||0)+"/"+(entry.result&&entry.result.total||0);
+  top.append(identity,score);item.appendChild(top);
+  const pills=document.createElement("div");pills.className="history-pills";
+  const type=document.createElement("span");type.className="history-pill "+(entry.method==="MANUAL"?"manual":"omr");
+  type.textContent=entry.method==="MANUAL"?"Correção manual":"Leitura automática OMR";
+  pills.appendChild(type);
+  const blank=document.createElement("span");blank.className="history-pill";blank.textContent=(entry.result&&entry.result.emBranco||0)+" em branco";
+  const doubtful=document.createElement("span");doubtful.className="history-pill";doubtful.textContent=(entry.result&&entry.result.duvidosas||0)+" duvidosa(s)";
+  pills.append(blank,doubtful);item.appendChild(pills);
+  const subjects=document.createElement("p");subjects.className="history-subjects";
+  subjects.textContent=(entry.result&&entry.result.disciplinas||[]).map(d=>d.nome+": "+d.acertos+"/"+d.questoes).join(" · ")||"Sem divisão por disciplina";
+  item.appendChild(subjects);
+  const details=document.createElement("details");details.className="history-details";
+  const summary=document.createElement("summary");summary.textContent="Conferir respostas e situação das questões";
+  const body=document.createElement("div");body.className="history-detail-body";
+  const counts=document.createElement("div");
+  counts.textContent="Total: "+(entry.result&&entry.result.total||0)+" questões · "+(entry.result&&entry.result.acertos||0)+" acertos · "+(entry.result&&entry.result.emBranco||0)+" em branco · "+(entry.result&&entry.result.duvidosas||0)+" duvidosas/duplas.";
+  body.appendChild(counts);
+  const items=entry.result&&entry.result.itens||[];
+  if(items.length){
+   const answerLine=document.createElement("p");
+   answerLine.textContent=items.map(q=>"Q"+q.questao+": "+(q.resposta||"—")+" ("+(q.estado==="LIDA"?(q.correta?"correta":"incorreta"):q.estado==="EM_BRANCO"?"em branco":"conferir")+")").join(" · ");
+   body.appendChild(answerLine);
+  }
+  details.append(summary,body);item.appendChild(details);
+  const button=document.createElement("button");button.type="button";button.className="reader-btn secondary history-open";button.textContent="ABRIR RESULTADO COMPLETO";
   button.addEventListener("click",()=>{
-   const studentIndex=readerState.students.findIndex(item=>item.key===entry.student.key);
+   const studentIndex=readerState.students.findIndex(person=>entry.student&&person.key===entry.student.key);
    if(studentIndex>=0)r$("readerStudent").value=String(studentIndex);
    renderSavedEntry(entry,true);
    r$("readerResult").scrollIntoView({behavior:"smooth",block:"nearest"});
   });
-  action.appendChild(button);tr.append(student,score,subjects,date,action);tbody.appendChild(tr);
+  item.appendChild(button);list.appendChild(item);
  });
- r$("historySummary").textContent=entries.length+" leitura(s) guardada(s) em "+assessments.size+" avaliação(ões). O histórico pertence a este navegador e dispositivo.";
+ r$("historySummary").textContent=entries.length+" leitura(s) guardada(s) em "+assessments.size+" avaliação(ões). Exibindo "+visible.length+" de "+inAssessment.length+" nesta avaliação.";
  r$("historyEmpty").style.display=visible.length?"none":"block";
- r$("historyEmpty").textContent=entries.length?"Não há estudantes registrados nesta avaliação.":"Nenhuma leitura registrada ainda.";
+ r$("historyEmpty").textContent=!entries.length?"Nenhuma leitura registrada ainda.":!inAssessment.length?"Não há estudantes registrados nesta avaliação.":"Nenhum registro corresponde à busca ou ao filtro escolhido.";
 }
 function previewExistingForSelectedStudent(){
  const idx=r$("readerStudent").value;
@@ -846,6 +907,8 @@ r$("readerSubjects").addEventListener("input",()=>{
  saveSubjectOverride();
 });
 r$("historyFilter").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
+r$("historySearch").addEventListener("input",()=>refreshReadingHistory(r$("historyFilter").value));
+r$("historyMethod").addEventListener("change",()=>refreshReadingHistory(r$("historyFilter").value));
 r$("readerStudent").addEventListener("change",previewExistingForSelectedStudent);
 const ROSTER_STORAGE_KEY="axis-mobile-rosters-v1";
 function readSavedRosters(){
