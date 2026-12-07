@@ -381,29 +381,32 @@
     if (!row) return false;
 
     restoringCloudAssessment = true;
-    $("readerLevel").value = ["fundamental", "medio", "tecnico"].includes(row.stage) ? row.stage : "medio";
-    populateEvaluationOptions(row.block || "");
-    if (row.block && Array.from($("readerEvaluation").options).some(option => option.value === row.block)) {
-      $("readerEvaluation").value = row.block;
-    } else if ($("readerLevel").value === "tecnico") {
-      $("readerEvaluation").value = "tecnico_custom";
+    try {
+      $("readerLevel").value = ["fundamental", "medio", "tecnico"].includes(row.stage) ? row.stage : "medio";
+      populateEvaluationOptions(row.block || "");
+      if (row.block && Array.from($("readerEvaluation").options).some(option => option.value === row.block)) {
+        $("readerEvaluation").value = row.block;
+      } else if ($("readerLevel").value === "tecnico") {
+        $("readerEvaluation").value = "tecnico_custom";
+      }
+      $("readerBlock").value = row.block || "";
+      $("readerBimester").value = String(row.bimester);
+      $("readerDate").value = row.assessment_date;
+      $("readerCount").value = String(row.question_count);
+      $("readerKey").value = row.answer_key || "";
+      const ranges = Array.isArray(row.subject_ranges) ? row.subject_ranges : [];
+      if (ranges.length) {
+        $("readerSubjects").value = ranges.map(range =>
+          range.name + ": " + range.start + "-" + range.end
+        ).join("\n");
+      }
+      renderAnswerKey();
+      saveAssessmentConfig();
+      readerSay("Gabarito e configuração recuperados da nuvem para a turma " + className + ".", "success");
+      return true;
+    } finally {
+      restoringCloudAssessment = false;
     }
-    $("readerBlock").value = row.block || "";
-    $("readerBimester").value = String(row.bimester);
-    $("readerDate").value = row.assessment_date;
-    $("readerCount").value = String(row.question_count);
-    $("readerKey").value = row.answer_key || "";
-    const ranges = Array.isArray(row.subject_ranges) ? row.subject_ranges : [];
-    if (ranges.length) {
-      $("readerSubjects").value = ranges.map(range =>
-        range.name + ": " + range.start + "-" + range.end
-      ).join("\n");
-    }
-    renderAnswerKey();
-    saveAssessmentConfig();
-    restoringCloudAssessment = false;
-    readerSay("Gabarito e configuração recuperados da nuvem para a turma " + className + ".", "success");
-    return true;
   }
 
   async function saveCurrentAssessment() {
