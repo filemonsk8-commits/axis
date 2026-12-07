@@ -1073,6 +1073,7 @@ r$("readerManualOpen").addEventListener("click",()=>{
  r$("readerManualPanel").scrollIntoView({behavior:"smooth",block:"start"});
 });
 r$("readerManualClose").addEventListener("click",()=>{r$("readerManualPanel").hidden=true;});
+r$("readerCount").addEventListener("change",()=>{if(!r$("readerManualPanel").hidden)renderManualGrid();});
 r$("readerManualGrid").addEventListener("click",event=>{
  const button=event.target.closest("button[data-question][data-answer]");
  if(!button)return;
@@ -1151,7 +1152,7 @@ r$("readerRun").addEventListener("click",async()=>{
   if(corrected.emBranco===total)throw Error("O OMR não encontrou nenhuma marcação. O resultado não foi salvo para evitar uma correção falsa. Tente novamente ou use a correção manual.");
   corrected.disciplinas=ranges.map(range=>({nome:range.name,questoes:range.total,acertos:corrected.itens.filter(item=>item.questao>=range.start&&item.questao<=range.end&&item.correta).length,inicio:range.start,fim:range.end}));
   const entry={
-   id:recordId,assessment,student:{key:student.key,name:student.name,call:student.call||""},
+   id:recordId,method:"OMR",assessment,student:{key:student.key,name:student.name,call:student.call||""},
    result:{total:corrected.total,acertos:corrected.acertos,emBranco:corrected.emBranco,duvidosas:corrected.duvidosas,disciplinas:corrected.disciplinas,itens:corrected.itens.map(item=>({questao:item.questao,resposta:item.resposta,estado:item.estado,correta:item.correta}))},
    readAt:new Date().toISOString()
   };
