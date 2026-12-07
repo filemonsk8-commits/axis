@@ -231,3 +231,44 @@
 - [x] Atualizar cache PWA para axis-shell-v36.
 - [x] Testar a interpretação do arquivo 2° bdg.csv: 26 estudantes identificados e acentos preservados, incluindo BORÉM e JOÃO.
 - [ ] Conferir visualmente os 26 nomes no celular antes de salvar a turma.
+
+
+## Sincronização em nuvem entre computador, celular e tablet (07/12/2026)
+
+### Infraestrutura Supabase
+
+- [x] Criar projeto exclusivo `axis-cartoes` na organização `filemonsk8`, região `sa-east-1` (São Paulo); custo retornado na criação: US$ 0,00/mês.
+- [x] Criar tabelas `axis_classes`, `axis_students`, `axis_assessments` e `axis_readings`.
+- [x] Relacionar turmas, estudantes, avaliações e leituras ao usuário autenticado.
+- [x] Ativar RLS nas quatro tabelas e criar políticas por `auth.uid()`.
+- [x] Conceder acesso Data API somente a `authenticated`; consulta anônima sem privilégio de leitura.
+- [x] Habilitar as quatro tabelas na publicação Realtime.
+- [x] Verificar via SQL que RLS está ativo, usuário autenticado tem SELECT, role anon não tem SELECT e as quatro tabelas estão no Realtime.
+- [x] Verificar os alertas do projeto após a criação: nenhum alerta retornado pelo verificador.
+
+### Aplicativo e sincronização
+
+- [x] Adicionar configuração pública do projeto com publishable key; nenhuma chave service_role foi colocada no aplicativo.
+- [x] Adicionar cadastro de conta e entrada por e-mail/senha no AXIS.
+- [x] Permitir que a mesma conta seja usada em computadores, celulares e tablets.
+- [x] Enviar turmas e estudantes locais para a nuvem quando não existirem; sincronizar alterações explicitamente salvas.
+- [x] Baixar as turmas e estudantes da nuvem para o armazenamento local de cada aparelho.
+- [x] Sincronizar gabaritos e configurações de avaliação por turma.
+- [x] Sincronizar resultados OMR e manuais, preservando a cópia local.
+- [x] Associar leituras antigas sem turma quando houver correspondência única e segura pelo nome/número de chamada; deixar ambiguidades no aparelho para não associar estudante errado.
+- [x] Manter alterações locais quando não houver internet e tentar novamente no evento de reconexão.
+- [x] Escutar alterações remotas via Supabase Realtime.
+- [x] Atualizar cache PWA para `axis-shell-v37` e incluir os scripts de sincronização no precache.
+
+### Validação ainda necessária
+
+- [ ] Criar e confirmar uma conta real pelo próprio AXIS.
+- [ ] Entrar com a mesma conta em um computador e em um celular/tablet.
+- [ ] Conferir sincronização nos dois sentidos de uma turma e seus estudantes.
+- [ ] Conferir gabarito e configuração recuperados no segundo aparelho.
+- [ ] Salvar uma leitura de teste e confirmar sua chegada ao outro aparelho.
+- [ ] Testar alteração offline e sincronização depois da reconexão.
+- [ ] Validar atualização em tempo real com os dois aparelhos abertos.
+- [ ] Confirmar no fluxo real que o endereço de confirmação de e-mail retorna corretamente ao AXIS; isso depende das configurações de URLs de autenticação do projeto.
+
+**Observação:** a base e a integração de código estão publicadas, mas o fluxo de autenticação e a sincronização entre dois aparelhos ainda não foram testados com uma conta real. Nenhuma conta ou senha foi criada em nome do professor.
