@@ -552,6 +552,7 @@
     syncPromise = (async () => {
       setStatus("Sincronizando turmas, estudantes, avaliações e resultados…", "info");
       setSyncBadge("SINCRONIZANDO");
+      await processPendingClassRenames();
       const remoteResult = await cloud.from("axis_classes").select("id,name");
       if (remoteResult.error) throw remoteResult.error;
       const remoteNames = new Set((remoteResult.data || []).map(row => row.name));
@@ -565,7 +566,6 @@
         }
       }
 
-      await processPendingClassRenames();
       const pushed = await pushLocalReadings();
       await pullCloudClasses();
 
