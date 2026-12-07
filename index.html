@@ -135,6 +135,19 @@ td,th{padding:12px 13px}
 .reader-manual-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .reader-manual-actions button{min-height:48px}
 @media(max-width:600px){.reader-manual-panel{padding:12px}.reader-manual-row{gap:5px}.reader-manual-choice{min-height:42px}.reader-manual-actions{grid-template-columns:1fr}}
+
+.roster-review{margin-top:12px;padding:13px;border:1px solid #cbd8e8;border-radius:12px;background:#f8fbff}
+.roster-review[hidden]{display:none}
+.roster-review h3{margin:0 0 6px;color:var(--navy);font-size:17px}
+.roster-review-summary{font-size:13px;color:#52677f;line-height:1.5;margin:0 0 10px}
+.roster-review-list{display:grid;gap:8px;max-height:440px;overflow:auto}
+.roster-review-row{display:grid;grid-template-columns:68px minmax(0,1fr) 112px;gap:7px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.roster-review-row input,.roster-review-row select{width:100%;min-width:0;min-height:43px;border:1px solid #d6e0eb;border-radius:8px;padding:8px;font:15px system-ui;background:#fff;color:var(--ink)}
+.roster-review-row.duplicate{border-color:#f59e0b;background:#fffbeb}
+.roster-review-row small{grid-column:2/4;color:#a16207;font-size:11px}
+.roster-review-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:11px}
+.roster-review-actions button{min-height:48px}
+@media(max-width:420px){.roster-review-row{grid-template-columns:58px minmax(0,1fr);}.roster-review-row select{grid-column:2}.roster-review-row small{grid-column:1/3}}
 </style>
 </head>
 <body>
@@ -167,7 +180,15 @@ td,th{padding:12px 13px}
     <input id="rosterFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" style="width:100%;font-size:16px">
     <p class="reader-note">Aceita CSV, TSV ou TXT. Para usar uma planilha do Excel, salve primeiro como CSV. A leitura é feita no próprio celular.</p>
    </div>
-   <p class="reader-note">Também aceita lista numerada ou nomes copiados de uma planilha. Os nomes marcados como (transferido) ou (inativo) não aparecem para leitura.</p>
+   <p class="reader-note">Aceita CSV com vírgula, ponto e vírgula ou tabulação, listas numeradas e arquivos TXT. O AXIS preserva acentos e permite revisar/corrigir cada nome antes de salvar. Os nomes marcados como transferidos ou inativos não aparecem para leitura.</p>
+   <section id="rosterReview" class="roster-review" hidden>
+    <h3>Revisar e corrigir nomes</h3>
+    <p id="rosterReviewSummary" class="roster-review-summary"></p>
+    <div id="rosterReviewList" class="roster-review-list"></div>
+    <div class="roster-review-actions">
+     <button type="button" class="reader-btn" id="applyRosterCorrections">APLICAR CORREÇÕES À LISTA</button>
+    </div>
+   </section>
   </div>
   <p id="readerRosterStatus" class="reader-note">Nenhuma turma carregada ainda.</p>
   <button type="button" class="reader-btn secondary" id="loadRoster" style="width:100%;margin-top:8px">CARREGAR LISTA SEM SALVAR</button>
@@ -805,10 +826,10 @@ function saveRosterClass(){
  const names=parseRoster(raw);
  if(!names.length){readerSay("Inclua pelo menos um estudante para salvar a turma.","error");r$("rosterText").focus();return;}
  const rosters=readSavedRosters();
- rosters[name]={names:raw,updatedAt:new Date().toISOString()};
+ rosters[name]={names:raw,updatedAt:new Date().toISOString(),count:names.length};
  try{localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(rosters));}
  catch(_error){readerSay("Não foi possível salvar neste aparelho. Verifique o espaço disponível no navegador.","error");return;}
- refreshRosterClasses(name);preencherListaLeitores(names,"cadastro local: "+name);
+ refreshRosterClasses(name);r$("rosterReview").hidden=true;preencherListaLeitores(names,"cadastro local: "+name);
  readerSay("Turma "+name+" salva neste celular com "+names.length+" estudantes.","success");
 }
 r$("readerClassSelect").addEventListener("change",()=>{const name=r$("readerClassSelect").value;if(name)loadRosterClass(name);});
@@ -839,38 +860,121 @@ function parseDelimitedRoster(text,delimiter){
  row.push(field);if(row.some(value=>value.trim()))rows.push(row);
  return rows;
 }
+let rosterReviewEntries=[];
+function decodeRosterFile(buffer){
+ const bytes=new Uint8Array(buffer);
+ if(bytes.length>=2&&bytes[0]===0xFF&&bytes[1]===0xFE)return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+ if(bytes.length>=2&&bytes[0]===0xFE&&bytes[1]===0xFF)return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+ if(bytes.length>=3&&bytes[0]===0xEF&&bytes[1]===0xBB&&bytes[2]===0xBF)return new TextDecoder("utf-8").decode(bytes.subarray(3));
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+ catch(_error){return new TextDecoder("windows-1252").decode(bytes);}
+}
+function contarSeparadorCSV(text,delimiter){
+ let count=0,quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(ch==='"'){if(quoted&&text[i+1]==='"'){i++;continue;}quoted=!quoted;continue;}
+  if(!quoted&&ch===delimiter)count++;
+ }
+ return count;
+}
+function atualizarResumoRevisao(){
+ const counts=new Map();
+ rosterReviewEntries.forEach(item=>{
+  const normalized=AXISEngine.normalizarNome(item.name);
+  if(normalized)counts.set(normalized,(counts.get(normalized)||0)+1);
+ });
+ const duplicates=Array.from(counts.values()).filter(n=>n>1).reduce((sum,n)=>sum+n,0);
+ r$("rosterReviewSummary").textContent=rosterReviewEntries.length+" estudantes importados. Os campos são editáveis. "+(duplicates?duplicates+" ocorrência(s) de nome repetido para conferir.":"Nenhum nome repetido identificado.");
+ r$("rosterReviewList").querySelectorAll(".roster-review-row").forEach((row,index)=>{
+  const normalized=AXISEngine.normalizarNome(rosterReviewEntries[index]?.name||"");
+  const duplicate=normalized&&(counts.get(normalized)||0)>1;
+  row.classList.toggle("duplicate",!!duplicate);
+  const warning=row.querySelector("small");
+  if(warning)warning.textContent=duplicate?"Nome repetido após ignorar acentos e maiúsculas. Confira se é o mesmo estudante ou homônimo.":"";
+ });
+}
+function mostrarRevisaoRoster(names){
+ rosterReviewEntries=names.map(item=>({name:item.name,call:item.call||"",transferido:!!item.transferido}));
+ const list=r$("rosterReviewList");list.replaceChildren();
+ rosterReviewEntries.forEach((item,index)=>{
+  const row=document.createElement("div");row.className="roster-review-row";
+  const call=document.createElement("input");call.type="text";call.inputMode="numeric";call.maxLength=3;call.value=item.call;call.placeholder="Nº";call.setAttribute("aria-label","Número de chamada do estudante "+(index+1));
+  call.addEventListener("input",()=>{rosterReviewEntries[index].call=call.value.replace(/\D/g,"").slice(0,3);call.value=rosterReviewEntries[index].call;});
+  const name=document.createElement("input");name.type="text";name.value=item.name;name.placeholder="Nome completo";name.setAttribute("aria-label","Corrigir nome do estudante "+(index+1));
+  name.addEventListener("input",()=>{rosterReviewEntries[index].name=name.value;atualizarResumoRevisao();});
+  const status=document.createElement("select");status.setAttribute("aria-label","Situação do estudante "+(index+1));
+  status.add(new Option("Ativo","ativo"));status.add(new Option("Transferido","transferido"));status.value=item.transferido?"transferido":"ativo";
+  status.addEventListener("change",()=>{rosterReviewEntries[index].transferido=status.value==="transferido";});
+  const warning=document.createElement("small");warning.textContent="";
+  row.append(call,name,status,warning);list.appendChild(row);
+ });
+ r$("rosterReview").hidden=false;
+ atualizarResumoRevisao();
+}
+r$("applyRosterCorrections").addEventListener("click",()=>{
+ const empty=rosterReviewEntries.findIndex(item=>!String(item.name||"").trim());
+ if(empty>=0){readerSay("O nome da linha "+(empty+1)+" está vazio. Corrija ou remova esse registro antes de aplicar.","error");return;}
+ const lines=rosterReviewEntries.map(item=>{
+  const name=String(item.name).trim(),call=String(item.call||"").trim();
+  return (call?call+" - ":"")+name+(item.transferido?" (transferido)":"");
+ });
+ r$("rosterText").value=lines.join("\n");
+ r$("rosterReview").hidden=true;
+ readerSay("Nomes revisados e aplicados à lista. Confira a turma e toque em SALVAR TURMA E LISTA para gravar neste celular.","success");
+});
 function importarArquivoTurma(file){
  if(!file)return;
  if(file.size>2*1024*1024){readerSay("O arquivo ultrapassa 2 MB. Exporte somente a lista de estudantes.","error");return;}
  const extension=(file.name.split(".").pop()||"").toLowerCase();
- if(!["csv","tsv","txt"].includes(extension)){readerSay("Formato não reconhecido. Use CSV, TSV ou TXT. Para Excel, salve como CSV.","error");return;}
- file.text().then(raw=>{
-  const clean=raw.replace(/^\uFEFF/,"");
-  const sample=clean.split(/\r?\n/).slice(0,5).join("\n");
-  const counts=[",",";","\t"].map(delimiter=>({delimiter,count:(sample.match(null)||[]).length}));
-  const delimiter=extension==="tsv"?"\t":counts.sort((a,b)=>b.count-a.count)[0].delimiter;
+ if(!["csv","tsv","txt"].includes(extension)){readerSay("Formato não reconhecido. Use CSV, TSV ou TXT. Para Excel, salve primeiro como CSV.","error");return;}
+ file.arrayBuffer().then(buffer=>{
+  const clean=decodeRosterFile(buffer).replace(/^\uFEFF/,"");
+  const sample=clean.split(/\r?\n/).slice(0,8).join("\n");
+  const delimiters=extension==="tsv"?["\t"]:[",",";","\t"];
+  const delimiter=delimiters.map(value=>({value,count:contarSeparadorCSV(sample,value)})).sort((a,b)=>b.count-a.count)[0].value;
   const rows=parseDelimitedRoster(clean,delimiter).filter(row=>row.some(cell=>cell.trim()));
   if(!rows.length)throw Error("O arquivo está vazio.");
   const normalize=value=>AXISEngine.normalizarNome(String(value||"").replace(/^\s*["']|["']\s*$/g,""));
-  const first=rows[0].map(normalize);
+  const header=rows[0].map(normalize).map(value=>value.replace(/[^a-z]/g,""));
   const nameHeaders=["nome","estudante","aluno","nomecompleto","nomedoestudante"];
-  const nameIndex=first.findIndex(value=>nameHeaders.includes(value.replace(/[^a-z]/g,"")));
-  const callIndex=first.findIndex(value=>["chamada","numero","n","ordem"].includes(value.replace(/[^a-z]/g,"")));
-  const hasHeader=nameIndex>=0||first.some(value=>["nome","estudante","aluno","chamada"].includes(value.replace(/[^a-z]/g,"")));
-  const start=hasHeader?1:0,selectedName=nameIndex>=0?nameIndex:0;
-  const lines=[];
-  for(let i=start;i<rows.length;i++){
-   const cells=rows[i],name=String(cells[selectedName]||"").trim();
-   if(!name)continue;
-   const call=callIndex>=0?String(cells[callIndex]||"").trim():"";
-   const status=cells.find((cell,index)=>index!==selectedName&&/transferid[oa]|inativ/i.test(String(cell)));
-   const suffix=status?" (transferido)":"";
-   lines.push((call?call+" - ":"")+name+suffix);
+  const callHeaders=["chamada","numero","n","ordem"];
+  const nameIndex=header.findIndex(value=>nameHeaders.includes(value));
+  const callIndex=header.findIndex(value=>callHeaders.includes(value));
+  const hasHeader=nameIndex>=0||header.some(value=>["nome","estudante","aluno","chamada","numero","ordem"].includes(value));
+  const dataRows=rows.slice(hasHeader?1:0);
+  const numericFirst=dataRows.length>0&&dataRows.every(row=>row.length>=2&&/^\d{1,3}$/.test(String(row[0]||"").trim()));
+  const entries=[];
+  if(hasHeader){
+   const selectedName=nameIndex>=0?nameIndex:Math.max(0,callIndex===0?1:0);
+   dataRows.forEach(cells=>{
+    const name=String(cells[selectedName]||"").trim();
+    if(!name)return;
+    const call=callIndex>=0?String(cells[callIndex]||"").trim():"";
+    const status=cells.find((cell,index)=>index!==selectedName&&/transferid[oa]|inativ/i.test(String(cell)));
+    entries.push({name,call,transferido:!!status});
+   });
+  }else if(numericFirst){
+   dataRows.forEach(cells=>{
+    const name=String(cells[1]||"").trim();
+    if(name)entries.push({name,call:String(cells[0]||"").trim(),transferido:cells.some(cell=>/transferid[oa]|inativ/i.test(String(cell)))});
+   });
+  }else{
+   dataRows.flat().forEach(cell=>{
+    const value=String(cell||"").trim();
+    if(value)entries.push({name:value,call:"",transferido:/\((?:transferid[oa]|inativo)\)/i.test(value)});
+   });
   }
+  const lines=entries.map(item=>(item.call?item.call+" - ":"")+item.name+(item.transferido?" (transferido)":""));
   const parsed=parseRoster(lines.join("\n"));
-  if(!parsed.length)throw Error("Não encontrei nomes na primeira coluna ou na coluna “Nome/Estudante”.");
+  if(!parsed.length)throw Error("Não encontrei nomes. Use uma coluna Nome ou uma lista separada por vírgulas.");
+  mostrarRevisaoRoster(parsed);
   r$("rosterText").value=lines.join("\n");
-  readerSay(parsed.length+" estudantes importados para a lista. Confira e toque em “SALVAR TURMA E LISTA” para guardar neste celular.", "success");
+  if(!r$("readerClassName").value.trim()){
+   const suggested=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
+   if(suggested)r$("readerClassName").value=suggested;
+  }
+  readerSay(parsed.length+" estudantes importados. Revise e corrija os nomes na lista antes de aplicar e salvar a turma.","success");
  }).catch(error=>readerSay(error.message||"Não foi possível ler o arquivo.", "error"))
  .finally(()=>{r$("rosterFile").value="";});
 }
