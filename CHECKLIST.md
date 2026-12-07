@@ -229,4 +229,5 @@
 - [x] Permitir aplicar correções à lista e só então salvar a turma no dispositivo.
 - [x] Sugerir o nome da turma a partir do nome do arquivo quando o campo estiver vazio.
 - [x] Atualizar cache PWA para axis-shell-v36.
-- [ ] Conferir os 26 nomes do arquivo 2° bdg.csv visualmente no celular antes de salvar a turma.
+- [x] Testar a interpretação do arquivo 2° bdg.csv: 26 estudantes identificados e acentos preservados, incluindo BORÉM e JOÃO.
+- [ ] Conferir visualmente os 26 nomes no celular antes de salvar a turma.
